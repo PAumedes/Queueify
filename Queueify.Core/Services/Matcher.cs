@@ -8,7 +8,8 @@ namespace Queueify.Services;
 /// <summary>
 /// Scores catalog results against a free-text query typed (or clicked) from a magazine, e.g.
 /// "charly garcia clics modernos 1983". Word order doesn't matter, and it tolerates accents,
-/// capitalization, OCR typos, "(Remastered)"-style suffixes and a year that is off by one.
+/// capitalization, OCR typos, "(Remastered)"-style suffixes and a year that is off by one. A live or
+/// re-recorded album ("(Taylor's Version)") is another album, not an edition of the original.
 /// </summary>
 public static partial class Matcher
 {
@@ -167,10 +168,22 @@ public static partial class Matcher
     [GeneratedRegex(@"\s+")]
     private static partial Regex Whitespace();
 
-    [GeneratedRegex(@"[\(\[][^\)\]]*(remaster|deluxe|edition|edición|expanded|anniversary|aniversario|version|versión|mono|stereo|bonus|reissue|remasterizado)[^\)\]]*[\)\]]", RegexOptions.IgnoreCase)]
+    // Words for another recording. A suffix with one of them stays in the name even when it also says "edition"
+    // or "deluxe": a row too many is better than saving and playing the wrong record.
+    private const string OtherRecording =
+        @"(?:['’]s\s+version|\b(?:live|en vivo|en directo|acoustic|ac[uú]stic[oa]|unplugged|demo|instrumental|karaoke|re-?recorded|regrabad[oa]))\b";
+
+    // "Version" alone says nothing: only these are the same recording in another package.
+    private const string SameRecording =
+        @"remaster|deluxe|edition|edición|expanded|anniversary|aniversario|remasterizado" +
+        @"|(?:standard|album|original|international|explicit|clean|extended|special|complete|digital)\s+version" +
+        @"|versión\s+(?:estándar|original|internacional|extendida|especial|completa)";
+
+    [GeneratedRegex(@"[\(\[](?![^\)\]]*" + OtherRecording + @")[^\)\]]*(" + SameRecording + @"|mono|stereo|bonus|reissue)[^\)\]]*[\)\]]", RegexOptions.IgnoreCase)]
     private static partial Regex EditionInBrackets();
 
-    [GeneratedRegex(@"\s-\s.*(remaster|deluxe|edition|edición|version|versión|anniversary|aniversario).*$", RegexOptions.IgnoreCase)]
+    // Not from a dash inside brackets: "(Taylor's Version - Deluxe)" would be left open.
+    [GeneratedRegex(@"\s-\s(?![^\(\[]*[\)\]])(?!.*" + OtherRecording + @").*(" + SameRecording + @").*$", RegexOptions.IgnoreCase)]
     private static partial Regex EditionAfterDash();
 
     [GeneratedRegex(@"[^\p{L}\p{N}]+")]

@@ -116,6 +116,64 @@ public class MatcherTests
     }
 
     [Theory]
+    [InlineData("Red (Taylor's Version)")]
+    [InlineData("Red (Taylor’s Version)")]   // the apostrophe the catalogs use
+    [InlineData("Red (Taylor's Version - Deluxe)")]
+    [InlineData("Clics Modernos (Live Version)")]
+    [InlineData("Clics Modernos (Versión en vivo)")]
+    [InlineData("Clics Modernos (Acoustic Version)")]
+    [InlineData("Clics Modernos (Live) [Live Deluxe Edition]")]
+    [InlineData("Clics Modernos - Live Version")]
+    public void Another_recording_keeps_its_name(string title)
+    {
+        Assert.Equal(title, Matcher.CleanTitle(title));
+        Assert.NotEqual(Matcher.Normalize(title.Split(" (")[0].Split(" - ")[0]), Matcher.Normalize(title));
+    }
+
+    [Theory]
+    [InlineData("Red (Taylor's Version) [Deluxe Edition]", "Red (Taylor's Version)")]
+    [InlineData("Live at Leeds (Deluxe Edition)", "Live at Leeds")]
+    [InlineData("Live at Leeds - Live - Remastered", "Live at Leeds - Live")]
+    [InlineData("Abbey Road (2009 Remastered Version)", "Abbey Road")]
+    [InlineData("Abbey Road (Deluxe Version)", "Abbey Road")]
+    [InlineData("Abbey Road (Standard Version)", "Abbey Road")]
+    [InlineData("Abbey Road (International Version)", "Abbey Road")]
+    [InlineData("Artaud (Versión Remasterizada)", "Artaud")]
+    public void Only_the_edition_is_dropped(string title, string expected)
+    {
+        Assert.Equal(expected, Matcher.CleanTitle(title));
+    }
+
+    [Theory]
+    [InlineData("Taylor Swift 1989 Taylor's Version", "1989 (Taylor's Version)", 2023)]
+    [InlineData("Taylor Swift 1989 (Taylor's Version)", "1989 (Taylor's Version)", 2023)]
+    [InlineData("Taylor Swift 1989", "1989", 2014)]
+    public void A_rerecording_and_the_original_are_two_albums(string raw, string title, int year)
+    {
+        var results = Search(raw,
+            [Spotify("1989 (Taylor's Version)", "Taylor Swift", 2023), Spotify("1989", "Taylor Swift", 2014)],
+            [Tidal("1989", "Taylor Swift", 2014), Tidal("1989 (Taylor’s Version)", "Taylor Swift", 2023)]);
+
+        Assert.Equal(2, results.Count);
+        Assert.Equal(title, results[0].Title.Replace('’', '\''));
+        Assert.All(results, r => Assert.Equal(r.Spotify!.Year, r.Tidal!.Year));
+        Assert.Equal(year, results[0].Year);
+        Assert.True(results[0].Score >= Matcher.ConfidentScore, $"score {results[0].Score}");
+    }
+
+    [Fact]
+    public void A_rerecording_on_one_service_is_not_paired_with_the_original_on_the_other()
+    {
+        var results = Search("Taylor Swift Red (Taylor's Version)",
+            [Spotify("Red", "Taylor Swift", 2012), Spotify("Red (Taylor's Version)", "Taylor Swift", 2021)],
+            [Tidal("Red", "Taylor Swift", 2012)]);
+
+        Assert.Equal("Red (Taylor's Version)", results[0].Title);
+        Assert.Equal(2021, results[0].Year);
+        Assert.Null(results[0].Tidal);
+    }
+
+    [Theory]
     [InlineData("Charly García", "charly garcia")]
     [InlineData("The Beatles", "beatles")]
     [InlineData("Simon & Garfunkel", "simon and garfunkel")]
