@@ -157,13 +157,37 @@ function Invoke-Git {
     if ($output.Length -gt 0) { $output.TrimEnd("`n").Split("`n") }
 }
 
-function Get-CommitsSinceLastTag([switch]$FinalOnly) {
+# -ShippingOnly leaves out the commits that change nothing but the changelog: they ship nothing to list.
+function Get-CommitsSinceLastTag([switch]$FinalOnly, [switch]$ShippingOnly) {
     $last = Select-LastTag @(Invoke-Git tag --list 'v*' --merged HEAD) -FinalOnly:$FinalOnly
     $range = if ($last) { "$last..HEAD" } else { 'HEAD' }
-    $raw = Invoke-Git log $range --no-merges --format='%h%x1f%s%x1f%b%x1e'
+    # --full-history: with a path, git would otherwise drop a side of a merge that left those paths as they were.
+    $paths = @()
+    if ($ShippingOnly) { $paths = '--full-history', '--', '.', ':(exclude)CHANGELOG.md' }
+    $raw = Invoke-Git log $range --no-merges --format='%h%x1f%s%x1f%b%x1e' @paths
     foreach ($record in (($raw -join "`n") -split [char]0x1e)) {
         $f = $record.Trim("`n").Split([char]0x1f)
         if ($f.Count -ge 2 -and $f[0]) { [pscustomobject]@{ Hash = $f[0]; Subject = $f[1]; Body = $f[2] } }
+    }
+}
+
+<#
+    The commits that would ship without the section naming them, each as the line to add. A commit is named
+    by its hash, or by a line with its subject and no hash: whoever writes a fix after a failed release
+    cannot know the hash its merge will give it. Squash merges append " (#12)" to subjects, so that is ignored.
+#>
+function Get-UnlistedCommits([string]$Section, $Commits) {
+    $number = ' \(#\d+\)$'
+    $lines = @($Section -split "`r?`n" | ForEach-Object { $_.TrimEnd() -replace $number })
+    $hashes = @($lines | ForEach-Object { if ($_ -match '\(([0-9a-f]{7,40})\)$') { $Matches[1] } })
+    foreach ($c in $Commits) {
+        $line = (Get-ChangelogSection -Version '0' -Date '0' -Commits @($c)) -split "`n" | Where-Object { $_ -like '- *' }
+        if (-not $line) { continue }   # merges and release commits have no line
+        # Git abbreviates hashes to different lengths as a repository grows.
+        if ($hashes | Where-Object { $c.Hash.StartsWith($_) -or $_.StartsWith($c.Hash) }) { continue }
+        $entry = $line -replace ' \([0-9a-f]+\)$' -replace $number
+        if ($lines -ccontains $entry) { continue }
+        "$entry ($($c.Hash))"
     }
 }
 

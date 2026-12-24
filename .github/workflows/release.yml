@@ -28,6 +28,8 @@ jobs:
       sha: ${{ steps.decide.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
       # A tag push must match the project version. A push to main releases only a version with no tag yet:
       # one that has it is published already, or is being published by the tag's own run.
@@ -55,6 +57,23 @@ jobs:
             echo "tag=$tag"
             echo "sha=$(git rev-parse HEAD)"
           } >> "$GITHUB_OUTPUT"
+
+      # Whatever reached main after the release pull request was prepared would ship without being in any
+      # changelog, since the next one starts at this release's tag.
+      - name: The changelog lists everything that ships
+        if: steps.decide.outputs.release == 'true' && github.ref_type == 'branch'
+        shell: pwsh
+        env:
+          TAG: ${{ steps.decide.outputs.tag }}
+        run: |
+          . ./tools/release.ps1
+          $version = $env:TAG.TrimStart('v')
+          $section = Get-ReleaseNotes -Changelog (Get-Content -Raw CHANGELOG.md) -Version $version
+          $commits = @(Get-CommitsSinceLastTag -FinalOnly:($version -notmatch '-') -ShippingOnly)
+          $unlisted = @(Get-UnlistedCommits -Section $section -Commits $commits)
+          if ($unlisted) {
+              throw "These commits would ship in $env:TAG without being in its changelog. Add these lines to its section of CHANGELOG.md in a pull request; merging it starts the release again.`n$($unlisted -join "`n")"
+          }
 
   build:
     needs: plan
