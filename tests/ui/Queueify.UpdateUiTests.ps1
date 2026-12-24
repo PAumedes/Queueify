@@ -130,12 +130,6 @@ Check ($null -eq (Badge) -and $null -ne (Find 'Help' 'ListItem')) 'opening Help 
 $stamp = (Get-Item $copy).LastWriteTimeUtc
 # From the keyboard: focus on the button, so it can follow to the bar's next one.
 (FindId 'InstallUpdateButton').SetFocus()
-$nodes = { @($script:root.FindAll($Tree::Descendants, $Cond::TrueCondition)) }
-foreach ($i in 1..8) {
-    $n = & $nodes
-    "DIAG $((Get-Date).ToString('ss.fff')) controls=$($n.Count) button=$(@($n | Where-Object { $_.Current.AutomationId -eq 'InstallUpdateButton' }).Count) bar=$(@($n | Where-Object { $_.Current.AutomationId -eq 'UpdateBar' }).Count)"
-    Start-Sleep -Milliseconds 100
-}
 Invoke (FindId 'InstallUpdateButton')
 Check ($null -ne (Wait-Find "*doesn't match the release*")) 'a download that does not match is refused'
 Check (((Get-Item $copy).LastWriteTimeUtc -eq $stamp) -and -not (Test-Path "$copy.download") -and -not (Test-Path "$copy.old")) 'the exe is left as it was'
@@ -168,10 +162,12 @@ $routes['/Queueify-99.0.0-win-x64.exe'] = @{ Status = '404 Not Found'; Delay = 3
 Start-App
 Open-Help
 Invoke (FindId 'InstallUpdateButton')
+Select-Item (Find 'To listen*' 'ListItem')
 (Find 'Find an album' 'Edit').SetFocus()
 Check ($null -ne (Wait-Find '*GitHub answered with an error (404)*')) 'a failed download says so'
 Check ((Find 'Find an album' 'Edit').Current.HasKeyboardFocus) 'a failure doesn''t take the keyboard from the search box'
 Offer '99.0.0' $sha256
+Open-Help
 [System.IO.File]::SetLastWriteTimeUtc($copy, [datetime]'2001-01-01')
 $before = @(Get-AppProcess | ForEach-Object Id)
 Invoke (FindId 'InstallUpdateButton')
