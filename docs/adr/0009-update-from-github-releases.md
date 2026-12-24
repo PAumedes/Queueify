@@ -47,6 +47,8 @@ and while the app runs nothing has that exe open: the starter unpacks the app, s
   start (Check for updates still finds it, and a newer one is offered again).
 - The release's asset name and its digest are now a contract: renaming the asset, or publishing it somewhere
   else, breaks updating for everyone on older versions ([RELEASING.md](../RELEASING.md)).
+- Versions after 1.5.1 also accept the project's next name, Batea, in the asset's name and in the repository's
+  address (same owner), so the rename can reach installed copies through a normal update.
 - The trust is GitHub's: the digest comes from the same API as the download link, over HTTPS. It catches a
   broken or tampered download, not a release published by someone who took over the maintainer's account.
   Signing the exe would cover that (see ADR-0008 about where a signature would go).

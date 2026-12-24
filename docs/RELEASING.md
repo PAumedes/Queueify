@@ -35,6 +35,12 @@ The app updates itself from the latest release ([ADR-0009](adr/0009-update-from-
 looks for the asset `Queueify-X.Y.Z-win-x64.exe` in `https://github.com/PAumedes/Queueify/releases/download/`
 and its SHA-256 digest. Never rename the asset or publish it elsewhere; pre-releases are never offered.
 
+The one planned exception is the project's next name, Batea: versions after 1.5.1 also accept
+`Batea-X.Y.Z-win-x64.exe` and `https://github.com/PAumedes/Batea/releases/download/`. Publish such a version from
+this repository first, and rename the repository or the asset only afterwards: 1.5.1 and earlier can't follow, and
+have to download the renamed version by hand. Never create another repository called Queueify: GitHub would stop
+redirecting the old address, which every installed version asks.
+
 If the security rules (`tools/firestore.rules`) changed, say in the release notes that users must copy
 and publish them again (Sync → Copy security rules).
 
