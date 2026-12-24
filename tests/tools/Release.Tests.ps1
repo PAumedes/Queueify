@@ -83,16 +83,14 @@ Check (-not (Test-ReleaseVersion '1.2')) 'two numbers are refused'
 
 # ── Commits a release would ship without listing them ──
 function Commit($hash, $subject) { [pscustomobject]@{ Hash = $hash; Subject = $subject; Body = '' } }
-$listed = "### Features`n`n- **web:** dark theme (aaaaaaa)`n`n### Fixes`n`n- **ui:** keep the focus`n- a crash on start (#12)`n- fix a typo (bbbbbbb)`n"
+$listed = "### Features`n`n- **web:** dark theme (aaaaaaa)`n`n### Fixes`n`n- **ui:** keep the focus`n- fix a typo (bbbbbbb)`n"
 function Unlisted($commits) { @(Get-UnlistedCommits -Section $listed -Commits $commits) }
 Check ((Unlisted @((Commit 'aaaaaaa' 'feat(web): dark theme'))).Count -eq 0) 'a commit listed by its hash'
 Check ((Unlisted @((Commit 'aaaaaaa1' 'feat(web): dark theme'))).Count -eq 0) 'even when git now abbreviates hashes longer'
 Check ((Unlisted @((Commit 'ccccccc' 'feat(web): dark theme'))) -join '' -eq '- **web:** dark theme (ccccccc)') 'the same subject in another commit is not listed; the line to add is returned'
 Check ((Unlisted @((Commit 'ccccccc' 'fix(ui): keep the focus'))).Count -eq 0) 'a line written without a hash lists the commit with that subject'
-Check ((Unlisted @((Commit 'ccccccc' 'fix(ui): keep the focus (#31)'))).Count -eq 0) 'the pull request number a squash merge adds does not matter'
-Check ((Unlisted @((Commit 'ccccccc' 'fix: a crash on start'))).Count -eq 0) 'nor one written in the line'
 Check ((Unlisted @((Commit 'ccccccc' 'fix(ui): keep the Focus'))).Count -eq 1) 'subjects are compared exactly'
-Check ((Unlisted @((Commit 'ccccccc' 'chore(release): v1.6.0 (#10)'), (Commit 'ddddddd' "Merge branch 'main'"))).Count -eq 0) 'release commits and merges need no line'
+Check ((Unlisted @((Commit 'ccccccc' 'chore(release): v1.6.0'), (Commit 'ddddddd' "Merge branch 'main'"))).Count -eq 0) 'release commits and merges need no line'
 
 # ── Reading commits from git, with accents, from a console in an old code page ──
 $repo = Join-Path ([IO.Path]::GetTempPath()) ("queueify-release-test-" + [guid]::NewGuid().ToString('N'))

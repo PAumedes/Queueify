@@ -72,7 +72,10 @@ jobs:
           $commits = @(Get-CommitsSinceLastTag -FinalOnly:($version -notmatch '-') -ShippingOnly)
           $unlisted = @(Get-UnlistedCommits -Section $section -Commits $commits)
           if ($unlisted) {
-              throw "These commits would ship in $env:TAG without being in its changelog. Add these lines to its section of CHANGELOG.md in a pull request; merging it starts the release again.`n$($unlisted -join "`n")"
+              # One per line, to be copied. Subjects are anyone's text: a carriage return would start a line
+              # the runner reads as a command, and it reads ##[ anywhere in a line.
+              $unlisted -replace '\p{Cc}', ' ' -replace '##\[', '## [' | Write-Host
+              throw "The commits above would ship in $env:TAG without being in its changelog. Add those lines to its section of CHANGELOG.md in a pull request; merging it starts the release again."
           }
 
   build:

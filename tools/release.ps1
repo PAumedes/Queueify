@@ -173,19 +173,17 @@ function Get-CommitsSinceLastTag([switch]$FinalOnly, [switch]$ShippingOnly) {
 
 <#
     The commits that would ship without the section naming them, each as the line to add. A commit is named
-    by its hash, or by a line with its subject and no hash: whoever writes a fix after a failed release
-    cannot know the hash its merge will give it. Squash merges append " (#12)" to subjects, so that is ignored.
+    by its hash, or by a line with its subject and no hash, for a line written before its commit has one.
 #>
 function Get-UnlistedCommits([string]$Section, $Commits) {
-    $number = ' \(#\d+\)$'
-    $lines = @($Section -split "`r?`n" | ForEach-Object { $_.TrimEnd() -replace $number })
+    $lines = @($Section -split "`r?`n" | ForEach-Object { $_.TrimEnd() })
     $hashes = @($lines | ForEach-Object { if ($_ -match '\(([0-9a-f]{7,40})\)$') { $Matches[1] } })
     foreach ($c in $Commits) {
         $line = (Get-ChangelogSection -Version '0' -Date '0' -Commits @($c)) -split "`n" | Where-Object { $_ -like '- *' }
         if (-not $line) { continue }   # merges and release commits have no line
         # Git abbreviates hashes to different lengths as a repository grows.
         if ($hashes | Where-Object { $c.Hash.StartsWith($_) -or $_.StartsWith($c.Hash) }) { continue }
-        $entry = $line -replace ' \([0-9a-f]+\)$' -replace $number
+        $entry = $line -replace ' \([0-9a-f]+\)$'
         if ($lines -ccontains $entry) { continue }
         "$entry ($($c.Hash))"
     }
