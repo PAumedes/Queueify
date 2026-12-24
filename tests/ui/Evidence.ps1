@@ -2,6 +2,7 @@
 # which the error alone doesn't tell on a machine nobody is looking at (a hosted runner).
 function Save-Evidence([string]$Suite, $ErrorRecord) {
     $ErrorRecord.InvocationInfo.PositionMessage
+    $ErrorRecord.ScriptStackTrace
     try {
         $folder = Join-Path $PSScriptRoot '..\..\TestResults'
         New-Item -ItemType Directory -Force $folder | Out-Null

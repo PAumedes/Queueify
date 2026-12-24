@@ -57,7 +57,13 @@ function Stop-TestApp {
     Get-AppProcess | ForEach-Object { $_.Kill(); $_.WaitForExit(10000) | Out-Null }
 }
 
-function All { $script:root.FindAll($Tree::Descendants, $Cond::TrueCondition) }
+# FindAll can throw "Unrecognized error" while the window is changing (a card opening); it works a moment later.
+function All {
+    for ($try = 1; ; $try++) {
+        try { return $script:root.FindAll($Tree::Descendants, $Cond::TrueCondition) }
+        catch { if ($try -ge 5) { throw }; Start-Sleep -Milliseconds 300 }
+    }
+}
 function Find([string]$name, [string]$type = '*') {
     All | Where-Object { $_.Current.Name -like $name -and $_.Current.ControlType.ProgrammaticName -like "ControlType.$type" } | Select-Object -First 1
 }
