@@ -49,6 +49,12 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      # The runner's screen is 1024x768, where the app's window is so narrow that toolbar buttons move into
+      # the overflow menu and the tests cannot find them.
+      - name: A desktop-sized screen
+        shell: powershell
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+
       - name: Build the portable app
         id: build
         shell: pwsh
