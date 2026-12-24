@@ -226,6 +226,9 @@ Stop-App
 Offer '99.0.0' $sha256
 Start-App
 Open-Help
+# The note at the bottom repeats the offer's sentence for a few seconds: let it go first, so that the check
+# after Skip is about the offer.
+for ($i = 0; $i -lt 30 -and (Find 'Show' 'Button'); $i++) { Start-Sleep -Milliseconds 500 }
 Invoke (FindId 'SkipUpdateButton')
 Check ($null -eq (Find '*new version is out*')) 'Skip this version closes the offer'
 Stop-App
@@ -256,7 +259,17 @@ for ($i = 0; $i -lt 60 -and -not $box; $i++) {
     $box = $A::RootElement.FindAll($Tree::Children, $Cond::TrueCondition) | Where-Object { $_.Current.ClassName -eq '#32770' -and $_.Current.Name -eq 'Queueify' } | Select-Object -First 1
 }
 Check ($null -ne $box) 'the new exe says it is damaged'
-if ($box) { Invoke ($box.FindAll($Tree::Descendants, $Cond::TrueCondition) | Where-Object { $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' } | Select-Object -First 1) }
+if ($box) {
+    # The box can be listed a moment before its button is.
+    $ok = $null
+    for ($i = 0; $i -lt 20 -and -not $ok; $i++) {
+        $inBox = @($box.FindAll($Tree::Descendants, $Cond::TrueCondition))
+        $ok = $inBox | Where-Object { $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' } | Select-Object -First 1
+        if (-not $ok) { Start-Sleep -Milliseconds 300 }
+    }
+    Check ($null -ne $ok) "the message box can be closed (it holds: $(($inBox | ForEach-Object { "$($_.Current.ControlType.ProgrammaticName) '$($_.Current.Name)'" }) -join ', '))"
+    if ($ok) { Invoke $ok }
+}
 Check ($null -ne (Wait-Find "*is in place but didn't start, so your Queueify exe won't open*")) 'this window stays and says the new version did not start'
 Check ($null -ne (Find 'Releases page' 'Button')) 'the releases page comes first'
 Check ($null -ne (FindId 'InstallUpdateButton') -and (FindId 'InstallUpdateButton').Current.Name -eq 'Try again') 'and offers to download it again'
