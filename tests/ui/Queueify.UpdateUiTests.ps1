@@ -260,15 +260,21 @@ for ($i = 0; $i -lt 60 -and -not $box; $i++) {
 }
 Check ($null -ne $box) 'the new exe says it is damaged'
 if ($box) {
-    # The box can be listed a moment before its button is.
+    # The box can be listed a moment before its button is. Windows PowerShell's UI Automation may report that
+    # button as a Pane with nothing to invoke, so it is found by name (in Windows' language) and clicked
+    # through its window handle.
     $ok = $null
     for ($i = 0; $i -lt 20 -and -not $ok; $i++) {
-        $inBox = @($box.FindAll($Tree::Descendants, $Cond::TrueCondition))
-        $ok = $inBox | Where-Object { $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' } | Select-Object -First 1
+        $inBox = @($box.FindAll($Tree::Children, $Cond::TrueCondition))
+        $ok = $inBox | Where-Object { $_.Current.Name -in 'OK', 'Aceptar' -and $_.Current.ProcessId -eq $box.Current.ProcessId -and $_.Current.NativeWindowHandle -ne 0 } | Select-Object -First 1
         if (-not $ok) { Start-Sleep -Milliseconds 300 }
     }
     Check ($null -ne $ok) "the message box can be closed (it holds: $(($inBox | ForEach-Object { "$($_.Current.ControlType.ProgrammaticName) '$($_.Current.Name)'" }) -join ', '))"
-    if ($ok) { Invoke $ok }
+    if ($ok) {
+        Add-Type -Namespace QueueifyTest -Name User32 -MemberDefinition '[DllImport("user32.dll")] public static extern System.IntPtr SendMessage(System.IntPtr window, int message, System.IntPtr w, System.IntPtr l);'
+        $BM_CLICK = 0xF5
+        [QueueifyTest.User32]::SendMessage([IntPtr]$ok.Current.NativeWindowHandle, $BM_CLICK, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+    }
 }
 Check ($null -ne (Wait-Find "*is in place but didn't start, so your Queueify exe won't open*")) 'this window stays and says the new version did not start'
 Check ($null -ne (Find 'Releases page' 'Button')) 'the releases page comes first'
