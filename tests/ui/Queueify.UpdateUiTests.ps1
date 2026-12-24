@@ -180,15 +180,17 @@ Open-Help
 $before = @(Get-AppProcess | ForEach-Object Id)
 Invoke (FindId 'InstallUpdateButton')
 $gap = $false
+$seen = @()   # when each look ended and which processes had a window, to tell what a failure saw
 for ($i = 0; $i -lt 300; $i++) {
     $windows = @(Get-AppProcess | Where-Object { $_.MainWindowHandle -ne 0 })
+    $seen += "$((Get-Date).ToString('ss.fff'))=$($windows.Id -join '+')"
     if ($windows.Count -eq 0) { $gap = $true }
     if ($windows | Where-Object { $_.Id -notin $before }) { break }
     Start-Sleep -Milliseconds 100
 }
 Wait-App $before
 Check ($null -ne $script:root) 'Queueify restarts after updating'
-Check (-not $gap) 'a Queueify window is on screen the whole time'
+Check (-not $gap) "a Queueify window is on screen the whole time$(if ($gap) { " (before: $($before -join '+'); seen: $($seen -join ', '))" })"
 Check ((Get-FileHash $copy -Algorithm SHA256).Hash.ToLowerInvariant() -eq $sha256 -and (Get-Item $copy).LastWriteTimeUtc.Year -gt 2001) 'the downloaded exe is in place, under the same name'
 Check (-not (Test-Path "$copy.old") -and -not (Test-Path "$copy.download")) 'the old exe is removed after the restart'
 Check (@(Get-AppProcess).Count -eq 1) 'the old copy closed'
