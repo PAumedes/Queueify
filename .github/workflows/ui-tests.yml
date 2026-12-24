@@ -11,6 +11,12 @@ on:
       - Queueify.Launcher/**
       - tests/ui/**
       - Directory.Packages.props
+      - Directory.Build.props
+      - global.json
+      - tools/package.ps1
+      - tools/Pack/**
+      - tools/firestore.rules
+      - tools/firestore-emulator.ps1
       - CHANGELOG.md
       - .github/workflows/ui-tests.yml
 
