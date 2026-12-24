@@ -33,8 +33,9 @@ The usual way is GitHub Actions. Nothing is tagged or published until the releas
    `release/vX.Y.Z` branch. It creates no tag.
 3. Read the changelog in the run's summary, as a user would. Then open the pull request yourself from the link
    there: one opened with the workflow's token doesn't start CI. To reword an entry, edit `CHANGELOG.md` on
-   the release branch, keeping the `## [X.Y.Z]` heading and each entry's commit hash. If `tools/firestore.rules`
-   changed, add to that version's section that users must copy and publish the rules again.
+   the release branch, keeping the `## [X.Y.Z]` heading and each entry's commit hash. Don't delete or combine
+   entries: the Release run stops if a commit is missing. If `tools/firestore.rules` changed, add to that
+   version's section that users must copy and publish the rules again (Sync → Copy security rules).
 4. Wait for **CI** and **UI tests** on that pull request. The UI tests are not a required check
    ([TESTING.md](TESTING.md#ui-tests-on-github)).
 5. Merge it. The merge puts the new `CHANGELOG.md` on `main`, which starts **Release**.
@@ -47,6 +48,7 @@ Without Actions, from a Windows PC: `tools\release.ps1 -Preview`, then `tools\re
 tags it, locally. It never pushes. Check with `git show vX.Y.Z`, then `git push origin main vX.Y.Z`. Only the
 maintainer can push to `main` directly (the branch rule lets admins bypass it), so the release commit and its
 tag arrive together. Run the UI suites locally against `tools\package.ps1`'s build first.
+If `tools/firestore.rules` changed, add the same notice.
 
 ## When something goes wrong
 
@@ -61,13 +63,11 @@ tag arrive together. Run the UI suites locally against `tools\package.ps1`'s bui
   builds, and prints the lines missing from the changelog. Add them to that version's section in a pull request;
   merging it starts the release again. To avoid this, close the release pull request, delete the branch and
   prepare again before merging.
-- **The build failed after the merge, for a passing reason** (a timeout, a download). Nothing is tagged yet.
-  Re-run the failed jobs.
-- **The build failed because of a real bug.** Fix it in a pull request that also adds a line to that version's
-  section, with the same text as the commit's subject. For a squash merge, use the pull request's title instead:
-  it's the easier way, since with a merge commit every commit needs its own line. A line is `- **scope:** text`,
-  with the scope part only when there is one; the commit hash is optional. `Get-UnlistedCommits` in
-  `tools\release.ps1` is what checks it. Merging starts the release again.
+- **The build or publish job failed for a passing reason** (a timeout, a download). Re-run the failed jobs.
+- **The build failed because of a real bug.** Fix it in a pull request that also adds to that version's
+  section a line for each of its commits that changes more than `CHANGELOG.md`. The subject `fix(scope): text`
+  becomes `- **scope:** text`, exactly as written (no scope part if there is none; the hash is optional).
+  `Get-UnlistedCommits` in `tools\release.ps1` checks this. Merging starts the release again.
 - **A release pushed from a PC failed.** Its tag exists already, so merging a fix releases nothing. Re-run the
   failed jobs, or fix the bug and release the next patch version.
 - **GitHub refuses to create the tag.** This may happen if a workflow file changed on `main` during the build.
@@ -91,9 +91,6 @@ update to them. The version that updates to one waits for a window of a process 
 `Queueify\MainWindow.Photo.cs`). Under another name it waits up to a minute beside the new copy. Never create
 another repository called Queueify: GitHub would stop redirecting the old address, which every installed
 version asks.
-
-If the security rules (`tools/firestore.rules`) changed, say in the release notes that users must copy
-and publish them again (Sync → Copy security rules).
 
 For **1.2.0**, the first release as a single exe, put this at the top of the published notes (`gh release edit v1.2.0 --notes-file ...`):
 > Coming from 1.1.0? Don't put the new exe in the old folder; it won't start there. Move what's inside your

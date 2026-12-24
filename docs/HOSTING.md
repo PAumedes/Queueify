@@ -49,13 +49,13 @@ usual bridge gateway when the proxy runs on the host). Back up with `docker run 
 after stopping the container. (The Dockerfile has not been built in the repository's CI; build it once before relying on it.)
 
 Always build with `--pull`, also when you rebuild: otherwise Docker can reuse a cached .NET base image that lacks
-its security fixes. To update a running container, build again, then replace the container. The data stays in the
-`queueify-data` volume:
+security fixes. To update, run these, then the `docker run` command above again. The data stays in the
+`queueify-data` volume.
 
 ```sh
-docker stop queueify && docker rm queueify
+git pull
 docker build --pull -t queueify-web .
-# then the docker run command above, again
+docker stop queueify && docker rm queueify
 ```
 
 ## At home, behind a Cloudflare Tunnel
