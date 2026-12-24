@@ -67,7 +67,15 @@ function All {
 function Find([string]$name, [string]$type = '*') {
     All | Where-Object { $_.Current.Name -like $name -and $_.Current.ControlType.ProgrammaticName -like "ControlType.$type" } | Select-Object -First 1
 }
-function FindId([string]$id) { All | Where-Object { $_.Current.AutomationId -eq $id } | Select-Object -First 1 }
+# Only for what a check expects to be there: right after a change (typing, focus scrolling the page) it can
+# be missing from the tree for a moment, so ask again for up to 3 s.
+function FindId([string]$id) {
+    for ($try = 1; ; $try++) {
+        $found = All | Where-Object { $_.Current.AutomationId -eq $id } | Select-Object -First 1
+        if ($found -or $try -ge 10) { return $found }
+        Start-Sleep -Milliseconds 300
+    }
+}
 function Invoke($el) { $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 800 }
 function Select-Item($el) { $el.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 800 }
 function SetText($el, [string]$text) { $el.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($text) }
