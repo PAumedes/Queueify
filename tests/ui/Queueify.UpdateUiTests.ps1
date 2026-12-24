@@ -30,8 +30,10 @@ Copy-Item $Exe $copy
 # English texts for the checks, and no quick tour in the way.
 '{ "Language": "en", "TourSeen": true }' | Set-Content -Encoding UTF8 (Join-Path $env:LOCALAPPDATA 'Queueify\ui.json')
 
+# Only processes by that name are asked for their path: asking every process takes most of a second, long
+# enough for one window to close and the next to open during a single look, which then sees neither.
 function Get-AppProcess {
-    Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$appCache\", [StringComparison]::OrdinalIgnoreCase) }
+    Get-Process Queueify -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$appCache\", [StringComparison]::OrdinalIgnoreCase) }
 }
 
 # Waits for a Queueify window that wasn't there before.
@@ -181,7 +183,7 @@ $before = @(Get-AppProcess | ForEach-Object Id)
 Invoke (FindId 'InstallUpdateButton')
 $gap = $false
 $seen = @()   # when each look ended and which processes had a window, to tell what a failure saw
-for ($i = 0; $i -lt 300; $i++) {
+for ($i = 0; $i -lt 1200; $i++) {
     $windows = @(Get-AppProcess | Where-Object { $_.MainWindowHandle -ne 0 })
     $seen += "$((Get-Date).ToString('ss.fff'))=$($windows.Id -join '+')"
     if ($windows.Count -eq 0) { $gap = $true }
