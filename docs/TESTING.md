@@ -9,8 +9,8 @@
 | Sync (inside the unit suite) | Two simulated PCs against the Firestore emulator, and the security rules | with `QUEUEIFY_FIRESTORE_EMULATOR`; CI |
 | UI (`tests\ui\Queueify.UiTests.ps1`) | The published app through UI Automation: tour, pages, panel, settings, language restart | locally, before merging UI changes; UI tests workflow |
 | Web (`Queueify.Web.Tests`) | The sync server and tokens through `WebApplicationFactory<Program>`: auth, user isolation, conflicts, limits, secrets on disk, and `ServerSyncEndToEndTests`, which runs the real `ServerSync` client against the real `SyncEngine` in process (two PCs and the web, conflicts, deletions, pages over 1,000, revoked token) | `dotnet test --project Queueify.Web.Tests`; CI |
-| Sync UI (`tests\ui\Queueify.SyncUiTests.ps1`) | Connecting Sync from the dialog, an album reaching Firestore | locally, with the emulator |
-| Update UI (`tests\ui\Queueify.UpdateUiTests.ps1`) | A copy of the download updating itself from a release served on this PC: offer, refusing a bad download, the setting, the swap and restart | locally |
+| Sync UI (`tests\ui\Queueify.SyncUiTests.ps1`) | Connecting Sync from the dialog, an album reaching Firestore | locally, with the emulator; UI tests workflow |
+| Update UI (`tests\ui\Queueify.UpdateUiTests.ps1`) | A copy of the download updating itself from a release served on this PC: offer, refusing a bad download, the setting, the swap and restart | locally; UI tests workflow |
 | Release tool (`tests\tools\Release.Tests.ps1`) | Version bump, changelog and notes | locally; CI |
 
 The OCR test reads `Queueify.Tests\TestData\magazine-page.png`. It's skipped on machines with no text
@@ -40,11 +40,12 @@ clipboard. Leave the mouse and keyboard alone while they run.
 
 ### UI tests on GitHub
 
-`.github/workflows/ui-tests.yml` builds the portable app and runs the three UI suites above (`Queueify.UiTests.ps1`,
-`Queueify.SyncUiTests.ps1`, `Queueify.UpdateUiTests.ps1`) on a Windows runner. It runs on pull requests that change
-the app, `CHANGELOG.md`, the UI tests or the workflow itself, and by hand from the Actions tab. It is not a required
-check. When a run fails, it uploads the results and the exe as the `ui-test-failure` artifact. Whether the suites pass
-on GitHub's runners is not known yet.
+`.github/workflows/ui-tests.yml` builds the portable app and runs the three UI suites above, in that order, on a
+Windows runner. It runs on pull requests that change the app (`Queueify`, `Queueify.Core`, `Queueify.Launcher`),
+the UI tests, the build and package scripts (`tools\package.ps1`, `tools\Pack`, `tools\firestore.rules`,
+`tools\firestore-emulator.ps1`), `Directory.Packages.props`, `Directory.Build.props`, `global.json`,
+`CHANGELOG.md` or the workflow itself. It also runs by hand from the Actions tab. It is not a required check.
+When a run fails, it uploads the results and the exe as the `ui-test-failure` artifact.
 
 `tools\package.ps1` checks what the UI tests can't: the download starts under another name from an empty
 folder, keeps its data in local app data (default mode), and a taskbar pin would start the downloaded exe.

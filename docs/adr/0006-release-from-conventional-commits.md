@@ -34,5 +34,6 @@ the release workflow, which builds the exe and publishes the GitHub release with
 A manual workflow, `.github/workflows/prepare-release.yml`, runs `tools\release.ps1` on `main` and pushes the
 release commit to a `release/vX.Y.Z` branch. A person opens the pull request from that branch, so that CI runs on
 it: a pull request opened with the workflow's token would not run CI. Merging it changes `CHANGELOG.md`, which starts
-`.github/workflows/release.yml`. That workflow creates the tag only after the build and the tests pass, so a tag
-exists only for a build that passed. The local path still works, and the script still never pushes.
+`.github/workflows/release.yml`. In this path the workflow creates the tag only after the build and the tests pass.
+Before it builds, the Release run checks that every commit it ships is named in the version's changelog section, and
+stops if one is not. The local path still works, and the script still never pushes.

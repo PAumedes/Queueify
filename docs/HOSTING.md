@@ -36,7 +36,7 @@ Check `/healthz` (answers `ok`) for monitoring.
 ## Docker (any host with Docker)
 
 ```sh
-docker build -t queueify-web .
+docker build --pull -t queueify-web .
 docker run -d --name queueify --restart unless-stopped -p 127.0.0.1:8080:8080 -v queueify-data:/data \
   -e Queueify__PublicBaseUrl=https://queue.example.org -e "AllowedHosts=queue.example.org;localhost" \
   -e Queueify__Proxy__KnownProxies__0=172.17.0.1 queueify-web
@@ -47,6 +47,16 @@ English, and has a `HEALTHCHECK` on `/healthz`. Put a reverse proxy (Caddy, ngin
 and set `KnownProxies` to the address the proxy connects from (check the container network; `172.17.0.1` is the
 usual bridge gateway when the proxy runs on the host). Back up with `docker run --rm -v queueify-data:/data -v "$PWD":/b busybox tar czf /b/queueify.tgz /data`
 after stopping the container. (The Dockerfile has not been built in the repository's CI; build it once before relying on it.)
+
+Always build with `--pull`, also when you rebuild: otherwise Docker can reuse a cached .NET base image that lacks
+its security fixes. To update a running container, build again, then replace the container. The data stays in the
+`queueify-data` volume:
+
+```sh
+docker stop queueify && docker rm queueify
+docker build --pull -t queueify-web .
+# then the docker run command above, again
+```
 
 ## At home, behind a Cloudflare Tunnel
 

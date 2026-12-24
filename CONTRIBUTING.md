@@ -37,9 +37,9 @@ and give the app a scratch `%LOCALAPPDATA%`, so they never touch your real queue
 5. Fill in the pull request template. CI must be green.
 6. Refactor in separate `refactor:` commits, with no behaviour change.
 
-`main` is protected on GitHub: changes land through pull requests. Release commits go through one too: the
-Prepare release workflow pushes them to a `release/vX.Y.Z` branch, and the maintainer opens and merges that
-pull request ([docs/RELEASING.md](docs/RELEASING.md)).
+`main` is protected on GitHub: changes land through pull requests, release commits made by Prepare release
+included ([docs/RELEASING.md](docs/RELEASING.md)). The one exception is a release made on a Windows PC, which the
+maintainer pushes to `main` together with its tag.
 
 ## Commits
 
