@@ -31,5 +31,7 @@
     <PackageVersion Include="bunit" Version="2.0.66" />
     <!-- Newer than bunit's own AngleSharp, for an advisory (7efc61d); NuGet audit keeps checking it. -->
     <PackageVersion Include="AngleSharp" Version="1.8.4" />
+    <!-- Newer than the one the test packages bring in, for GHSA-rqwp-67g9-2w53. -->
+    <PackageVersion Include="Microsoft.Extensions.Validation" Version="10.0.16" />
   </ItemGroup>
 </Project>
