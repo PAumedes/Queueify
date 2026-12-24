@@ -74,8 +74,15 @@ public static partial class Matcher
 
     // Compared as written and with "live" in one wording: the second finds "en vivo" for "Live",
     // the first still forgives a typo in the words the second would have replaced.
-    public static double ScoreQuery(string query, int? year, AlbumMatch m) =>
-        Math.Max(Score(query, m.Title, year, m), Score(Live().Replace(query, "live"), Key(m.Title), year, m));
+    // Only for an album whose suffix says it is live: elsewhere "live" would fuzzy-match "Love" or "Vive",
+    // and "Live Through This" is a studio album.
+    public static double ScoreQuery(string query, int? year, AlbumMatch m)
+    {
+        var asWritten = Score(query, m.Title, year, m);
+        var title = Clip(m.Title);
+        bool live = Bracketed().Matches(title).Concat(AfterDash().Matches(title)).Any(s => Live().IsMatch(s.Value));
+        return live ? Math.Max(asWritten, Score(Live().Replace(query, "live"), Key(title), year, m)) : asWritten;
+    }
 
     private static double Score(string query, string albumTitle, int? year, AlbumMatch m)
     {
@@ -225,7 +232,7 @@ public static partial class Matcher
     // The same recording in another package. "Version" alone says nothing, and a "Single Version" may
     // well be another cut, so only the listed ones count.
     private const string SameRecording =
-        @"\b(?:remaster\w*|deluxe|edition|edici[oó]n|expanded|anniversary|aniversario)\b" +
+        @"\b(?:remaster\w*|(?:super)?deluxe|edition|(?:re)?edici[oó]n|expanded|anniversary|aniversario)\b" +
         @"|\b(?:standard|album|original|international|explicit|clean|edited|extended|special|complete|digital|us|uk|\d{4})\s+version\b" +
         @"|\bversi[oó]n\s+(?:estándar|original|internacional|extendida|especial|completa|expl[ií]cita|[aá]lbum|limpia|editada)\b";
 
@@ -237,17 +244,17 @@ public static partial class Matcher
     private static partial Regex EditionWord();
 
     // What follows "with" or "+" after an edition word, and bonus material with the word that describes it.
-    [GeneratedRegex(@"(?<keep>\b(?:remaster\w*|deluxe|edition|edici[oó]n|expanded)\b.*?)(?:\+|\b(?:with|con|plus|including|incluye)\b).*|(?:\b\w+\s+)?\bbonus\b.*", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(?<keep>\b(?:remaster\w*|(?:super)?deluxe|edition|(?:re)?edici[oó]n|expanded)\b.*?)(?:\+|\b(?:with|con|plus|including|incluye)\b).*|(?:\b\w+\s+)?\bbonus\b.*", RegexOptions.IgnoreCase)]
     private static partial Regex Extras();
 
     [GeneratedRegex(@"\b(?:versi[oó]n\s+)?(?:live|en vivo|en directo|en concierto)\b(?:\s+version\b)?", RegexOptions.IgnoreCase)]
     private static partial Regex Live();
 
-    [GeneratedRegex(@"\s[-–—]\s|[/,;|+]")]
+    [GeneratedRegex(@"\s[-–—]\s|[/,;+()\[\]]")]
     private static partial Regex Separator();
 
-    // The innermost pair, so nested brackets are never cut in half.
-    [GeneratedRegex(@"[\(\[]([^\(\)\[\]]*)[\)\]]")]
+    // With one level of brackets inside ("(Remastered (2009))"), so the pair is never cut in half.
+    [GeneratedRegex(@"[\(\[]((?:[^\(\)\[\]]|[\(\[][^\(\)\[\]]*[\)\]])*)[\)\]]")]
     private static partial Regex Bracketed();
 
     // Everything after a dash up to the next bracket; not from a dash inside brackets.

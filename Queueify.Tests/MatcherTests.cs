@@ -212,10 +212,36 @@ public class MatcherTests
 
     [Theory]
     [InlineData("Amnesiac (The Expedition)")]
-    [InlineData("Lady Soul (Remastered (2009))")]   // never cut in half
     public void Words_and_brackets_are_not_cut_apart(string title)
     {
         Assert.Equal(title, Matcher.CleanTitle(title));
+    }
+
+    [Theory]
+    [InlineData("Lady Soul (Remastered (2009))", "Lady Soul")]
+    [InlineData("Lady Soul [Remastered (2011)]", "Lady Soul")]
+    [InlineData("Lady Soul (Deluxe Edition [Remastered])", "Lady Soul")]
+    [InlineData("Lady Soul (Reedición)", "Lady Soul")]
+    [InlineData("Lady Soul (Reedición 2009)", "Lady Soul")]
+    [InlineData("Lady Soul - Reedición", "Lady Soul")]
+    [InlineData("Lady Soul (Superdeluxe)", "Lady Soul")]
+    [InlineData("Lady Soul (En Vivo (Remastered))", "Lady Soul (En Vivo)")]
+    [InlineData("Lady Soul (Live at Wembley (Remastered))", "Lady Soul (Live at Wembley)")]
+    public void Nested_and_reissue_suffixes_are_editions(string title, string expected)
+    {
+        Assert.Equal(expected, Matcher.CleanTitle(title));
+    }
+
+    [Theory]
+    [InlineData("babasonicos en vivo", "Love", "Babasónicos")]
+    [InlineData("soda stereo en vivo", "Line", "Soda Stereo")]
+    [InlineData("los pericos en vivo", "Lime", "Los Pericos")]
+    [InlineData("hole en vivo", "Live Through This", "Hole")]
+    [InlineData("wings en vivo", "Live and Let Die", "Wings")]
+    public void Asking_for_a_live_album_does_not_find_a_studio_one(string raw, string title, string artist)
+    {
+        var results = Search(raw, [Spotify(title, artist, 2000)], []);
+        Assert.True(results[0].Score < Matcher.ConfidentScore, $"score {results[0].Score}");
     }
 
     [Fact]
