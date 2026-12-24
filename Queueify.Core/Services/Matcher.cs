@@ -120,7 +120,7 @@ public static partial class Matcher
     {
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         // Collapsed first, so the patterns below never walk long runs of spaces.
-        var s = Whitespace().Replace(title, " ");
+        var s = Whitespace().Replace(Clip(title), " ");
         s = Bracketed().Replace(s, m => Suffix(m.Groups[1].Value, EditionWord()) is var kept && kept.Length > 0
             && seen.Add(Live().Replace(kept, "live"))   // "(Live) [Live Deluxe Edition]" says it once
             ? m.Value[0] + kept + m.Value[^1]
@@ -135,6 +135,13 @@ public static partial class Matcher
             return oneLive ? Live().Replace(suffix, "live") : suffix;
         }
     }
+
+    // Titles and filter text are untrusted and some patterns take quadratic time, so what they see is bounded:
+    // above the four 500-character fields the web queue filter joins.
+    private const int MaxLength = 2500;
+
+    private static string Clip(string s) =>
+        s.Length <= MaxLength ? s : s[..(char.IsHighSurrogate(s[MaxLength - 1]) ? MaxLength - 1 : MaxLength)];
 
     /// <summary>
     /// What an edition suffix says about another recording, empty when nothing:

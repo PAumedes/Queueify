@@ -246,6 +246,27 @@ public class MatcherTests
         Assert.True(results[0].Score >= Matcher.ConfidentScore, $"score {results[0].Score}");
     }
 
+    [Fact]
+    public void Overlong_text_is_clipped_before_matching()
+    {
+        var hostile = new string('a', 4000);
+        var clipped = new string('a', 2500);
+
+        Assert.Equal(clipped, Matcher.CleanTitle(hostile));
+        Assert.Equal(clipped, Matcher.Normalize(hostile));
+        Assert.Equal(clipped, Matcher.Key(hostile));
+    }
+
+    [Fact]
+    public void Clipping_does_not_cut_a_character_in_half()
+    {
+        // The emoji is two chars, one on each side of the limit; half of one makes string.Normalize throw.
+        var title = new string('a', 2499) + "\U0001F600";
+
+        Assert.Equal(new string('a', 2499), Matcher.CleanTitle(title));
+        Assert.Equal(new string('a', 2499), Matcher.Normalize(title));
+    }
+
     [Theory]
     [InlineData("Charly García", "charly garcia")]
     [InlineData("The Beatles", "beatles")]
