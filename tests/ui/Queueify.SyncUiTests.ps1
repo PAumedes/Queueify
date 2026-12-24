@@ -13,6 +13,7 @@ $A = [System.Windows.Automation.AutomationElement]
 $Tree = [System.Windows.Automation.TreeScope]
 $Cond = [System.Windows.Automation.Condition]
 $script:failures = 0
+. (Join-Path $PSScriptRoot 'Evidence.ps1')
 
 function Check([bool]$ok, [string]$what) {
     if (-not $ok) { $script:failures++ }
@@ -112,6 +113,7 @@ Check (-not (Test-Path (Join-Path $data 'crash.log'))) 'no crash log'
 }
 catch {
     Check $false "test stopped with an error: $_"
+    Save-Evidence 'sync' $_
 }
 finally {
     Stop-TestApp

@@ -14,6 +14,7 @@ $A = [System.Windows.Automation.AutomationElement]
 $Tree = [System.Windows.Automation.TreeScope]
 $Cond = [System.Windows.Automation.Condition]
 $script:failures = 0
+. (Join-Path $PSScriptRoot 'Evidence.ps1')
 
 function Check([bool]$ok, [string]$what) {
     if (-not $ok) { $script:failures++ }
@@ -366,6 +367,7 @@ if (Test-Path $crash) { Get-Content $crash | Select-Object -First 20 }
 }
 catch {
     Check $false "test stopped with an error: $_"
+    Save-Evidence 'app' $_
 }
 finally {
     Stop-TestApp

@@ -13,6 +13,7 @@ $A = [System.Windows.Automation.AutomationElement]
 $Tree = [System.Windows.Automation.TreeScope]
 $Cond = [System.Windows.Automation.Condition]
 $script:failures = 0
+. (Join-Path $PSScriptRoot 'Evidence.ps1')
 
 function Check([bool]$ok, [string]$what) {
     if (-not $ok) { $script:failures++ }
@@ -250,6 +251,10 @@ Check ($null -ne (Wait-Find "*is in place but didn't start, so your Queueify exe
 Check ($null -ne (Find 'Releases page' 'Button')) 'the releases page comes first'
 Check ($null -ne (FindId 'InstallUpdateButton') -and (FindId 'InstallUpdateButton').Current.Name -eq 'Try again') 'and offers to download it again'
 Check (@(Get-AppProcess | Where-Object { $_.Id -notin $before }).Count -eq 0) 'no second Queueify started'
+}
+catch {
+    Check $false "test stopped with an error: $_"
+    Save-Evidence 'update' $_
 }
 finally {
     Stop-App
