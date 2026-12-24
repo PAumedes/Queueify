@@ -7,7 +7,7 @@
 | Unit (`Queueify.Tests`) | Core logic: matching, store, sync, catalogs (fake HTTP), OCR, texts, settings | `dotnet test --project Queueify.Tests`; CI |
 | Web sync client (inside the unit suite) | `ServerSync` against scripted answers over a fake `HttpMessageHandler`: round trips, pagination (a full page means more), 401, timeout, redirects, size limit, token never in messages | always on |
 | Sync (inside the unit suite) | Two simulated PCs against the Firestore emulator, and the security rules | with `QUEUEIFY_FIRESTORE_EMULATOR`; CI |
-| UI (`tests\ui\Queueify.UiTests.ps1`) | The published app through UI Automation: tour, pages, panel, settings, language restart | locally, before merging UI changes |
+| UI (`tests\ui\Queueify.UiTests.ps1`) | The published app through UI Automation: tour, pages, panel, settings, language restart | locally, before merging UI changes; UI tests workflow |
 | Web (`Queueify.Web.Tests`) | The sync server and tokens through `WebApplicationFactory<Program>`: auth, user isolation, conflicts, limits, secrets on disk, and `ServerSyncEndToEndTests`, which runs the real `ServerSync` client against the real `SyncEngine` in process (two PCs and the web, conflicts, deletions, pages over 1,000, revoked token) | `dotnet test --project Queueify.Web.Tests`; CI |
 | Sync UI (`tests\ui\Queueify.SyncUiTests.ps1`) | Connecting Sync from the dialog, an album reaching Firestore | locally, with the emulator |
 | Update UI (`tests\ui\Queueify.UpdateUiTests.ps1`) | A copy of the download updating itself from a release served on this PC: offer, refusing a bad download, the setting, the swap and restart | locally |
@@ -37,6 +37,14 @@ They point `LOCALAPPDATA` at a scratch folder, so the app the starter unpacks ne
 and follow the app's own process from there. They pin the app to English so they work on any Windows
 language, and close only the copy of Queueify they started. The photo check puts the test photo on the
 clipboard. Leave the mouse and keyboard alone while they run.
+
+### UI tests on GitHub
+
+`.github/workflows/ui-tests.yml` builds the portable app and runs the three UI suites above (`Queueify.UiTests.ps1`,
+`Queueify.SyncUiTests.ps1`, `Queueify.UpdateUiTests.ps1`) on a Windows runner. It runs on pull requests that change
+the app, `CHANGELOG.md`, the UI tests or the workflow itself, and by hand from the Actions tab. It is not a required
+check. When a run fails, it uploads the results and the exe as the `ui-test-failure` artifact. Whether the suites pass
+on GitHub's runners is not known yet.
 
 `tools\package.ps1` checks what the UI tests can't: the download starts under another name from an empty
 folder, keeps its data in local app data (default mode), and a taskbar pin would start the downloaded exe.
