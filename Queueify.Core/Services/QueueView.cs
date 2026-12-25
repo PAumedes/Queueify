@@ -46,11 +46,11 @@ public static class QueueView
     /// <summary>The saved album a search result is already, by service link or by name; null when it is new.</summary>
     public static BacklogItem? FindSaved(AlbumResult result, IEnumerable<BacklogItem> saved)
     {
-        var title = Matcher.Normalize(result.Title);
+        var title = Matcher.Key(result.Title);
         var artist = Matcher.Normalize(result.Artist);
         return saved.FirstOrDefault(i =>
             (result.Spotify != null && i.SpotifyId == result.Spotify.Id) ||
             (result.Tidal != null && i.TidalId == result.Tidal.Id) ||
-            (Matcher.Normalize(i.Album) == title && Matcher.Normalize(i.Artist) == artist));
+            (Matcher.Key(i.Album) == title && Matcher.Normalize(i.Artist) == artist));
     }
 }

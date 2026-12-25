@@ -98,6 +98,17 @@ public class QueueViewTests
         Assert.Null(QueueView.FindSaved(other, [saved]));
     }
 
+    [Fact]
+    public void FindSaved_ReadsLiveInEitherLanguage()
+    {
+        var saved = new BacklogItem { Artist = "Soda Stereo", Album = "Signos (En Vivo)" };
+        Assert.Same(saved, QueueView.FindSaved(Result("Signos (Live / Remastered 2014)", "Soda Stereo"), [saved]));
+    }
+
+    [Fact]
+    public void Filter_FindsSpanishLiveWordsAsTyped() =>
+        Assert.Single(QueueView.Apply([Item("A", "Signos (En Vivo)")], false, "en vi", "oldest"));
+
     private static AlbumResult Result(string title, string artist, string? spotifyId = null)
     {
         var m = new AlbumMatch { Service = MusicService.Spotify, Id = spotifyId ?? "zz", Title = title, Artists = [artist] };

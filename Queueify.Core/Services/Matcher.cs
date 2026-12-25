@@ -62,7 +62,7 @@ public static partial class Matcher
         foreach (var m in all.OrderByDescending(m => m.Score))
         {
             // A title with no letters or digits ("???") normalizes to nothing: keep what was typed, or every such album would merge.
-            var titleKey = Normalize(m.Title) is { Length: > 0 } t ? t : m.Title.Trim().ToLowerInvariant();
+            var titleKey = Key(m.Title) is { Length: > 0 } t ? t : m.Title.Trim().ToLowerInvariant();
             var artistKey = m.Artists.Count > 0 ? Normalize(m.Artists[0]) : "";
             var existing = results.FirstOrDefault(r => r.TitleKey == titleKey &&
                 (r.ArtistKey == artistKey || r.ArtistKey.Length == 0 || artistKey.Length == 0));
@@ -72,11 +72,23 @@ public static partial class Matcher
         return results.OrderByDescending(r => r.Score).Take(12).ToList();
     }
 
+    // Compared as written and with "live" in one wording: the second finds "en vivo" for "Live",
+    // the first still forgives a typo in the words the second would have replaced.
+    // Only for an album whose suffix says it is live: elsewhere "live" would fuzzy-match "Love" or "Vive",
+    // and "Live Through This" is a studio album.
     public static double ScoreQuery(string query, int? year, AlbumMatch m)
+    {
+        var asWritten = Score(query, m.Title, year, m);
+        var title = Clip(m.Title);
+        bool live = Bracketed().Matches(title).Concat(AfterDash().Matches(title)).Any(s => Live().IsMatch(s.Value));
+        return live ? Math.Max(asWritten, Score(Live().Replace(query, "live"), Key(title), year, m)) : asWritten;
+    }
+
+    private static double Score(string query, string albumTitle, int? year, AlbumMatch m)
     {
         var q = Tokens(query);
         if (q.Count == 0) return 0;
-        var title = Tokens(m.Title);
+        var title = Tokens(albumTitle);
         var artist = Tokens(string.Join(" ", m.Artists));
 
         double titleCoverage = Coverage(title, q);                  // the album's name appears in the query
@@ -100,17 +112,62 @@ public static partial class Matcher
     /// <summary>"Abbey Road (Remastered 2009)" → "Abbey Road", keeping the original capitalization.</summary>
     public static string CleanTitle(string title)
     {
-        var clean = EditionAfterDash().Replace(EditionInBrackets().Replace(title, ""), "");
-        clean = Whitespace().Replace(clean, " ").Trim();
+        var clean = Whitespace().Replace(Suffixes(title, oneLive: false), " ").Trim();
         return clean.Length > 0 ? clean : title;
+    }
+
+    /// <summary>
+    /// What makes two titles the same album: <see cref="Normalize"/>, with every wording of "live" in a
+    /// suffix read as one. Not for filtering as you type, where "en vi" has to keep finding "En Vivo".
+    /// </summary>
+    public static string Key(string title) => Normalize(Suffixes(title, oneLive: true));
+
+    /// <summary>Drops the edition suffixes of a title and, from a mixed one, the edition part.</summary>
+    private static string Suffixes(string title, bool oneLive)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // Collapsed first, so the patterns below never walk long runs of spaces.
+        var s = Whitespace().Replace(Clip(title), " ");
+        s = Bracketed().Replace(s, m => Suffix(m.Groups[1].Value, EditionWord()) is var kept && kept.Length > 0
+            && seen.Add(Live().Replace(kept, "live"))   // "(Live) [Live Deluxe Edition]" says it once
+            ? m.Value[0] + kept + m.Value[^1]
+            : "");
+        return AfterDash().Replace(s, m => Suffix(m.Groups[1].Value, SameRecordingWord()) is var kept && kept.Length > 0
+            ? " - " + kept
+            : "");
+
+        string Suffix(string suffix, Regex edition)
+        {
+            if (edition.IsMatch(suffix)) suffix = RecordingPart(suffix);
+            return oneLive ? Live().Replace(suffix, "live") : suffix;
+        }
+    }
+
+    // Titles and filter text are untrusted and some patterns take quadratic time, so what they see is bounded:
+    // above the four 500-character fields the web queue filter joins.
+    private const int MaxLength = 2500;
+
+    private static string Clip(string s) =>
+        s.Length <= MaxLength ? s : s[..(char.IsHighSurrogate(s[MaxLength - 1]) ? MaxLength - 1 : MaxLength)];
+
+    /// <summary>
+    /// What an edition suffix says about another recording, empty when nothing:
+    /// "En Vivo - Edición Remasterizada 2016" → "En Vivo". Extras ("with demos", "bonus tracks")
+    /// come on top of the original album, so they don't count.
+    /// </summary>
+    private static string RecordingPart(string suffix)
+    {
+        suffix = Extras().Replace(suffix, "${keep}");
+        var parts = Separator().Split(suffix).Where(p => OtherRecording().IsMatch(p)).Select(p => p.Trim()).ToList();
+        // A part free of edition words stays whole ("Live at Wembley" and "Live at Budokan" are two albums).
+        var whole = parts.Where(p => !EditionWord().IsMatch(p)).ToList();
+        return string.Join(" - ", whole.Count > 0 ? whole : OtherRecording().Matches(suffix).Select(m => m.Value));
     }
 
     /// <summary>Lowercase, no accents, no punctuation, no edition suffixes, no leading "the".</summary>
     public static string Normalize(string s)
     {
-        s = s.ToLowerInvariant().Replace("&", " and ");
-        s = EditionInBrackets().Replace(s, " ");
-        s = EditionAfterDash().Replace(s, " ");
+        s = Suffixes(s.ToLowerInvariant().Replace("&", " and "), oneLive: false);
 
         var sb = new StringBuilder(s.Length);
         foreach (var ch in s.Normalize(NormalizationForm.FormD))
@@ -168,23 +225,41 @@ public static partial class Matcher
     [GeneratedRegex(@"\s+")]
     private static partial Regex Whitespace();
 
-    // Words for another recording. A suffix with one of them stays in the name even when it also says "edition"
-    // or "deluxe": a row too many is better than saving and playing the wrong record.
-    private const string OtherRecording =
-        @"(?:['’]s\s+version|\b(?:live|en vivo|en directo|acoustic|ac[uú]stic[oa]|unplugged|demo|instrumental|karaoke|re-?recorded|regrabad[oa]))\b";
+    // Another recording of the album, which is another album.
+    [GeneratedRegex(@"\b\w+['’]s\s+version\b|\b(?:live|en vivo|en directo|en concierto|(?:acoustic|ac[uú]stic[oa]|demo|instrumental)s?|unplugged|karaoke|re-?\s?recorded|regrabad[oa]s?)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex OtherRecording();
 
-    // "Version" alone says nothing: only these are the same recording in another package.
+    // The same recording in another package. "Version" alone says nothing, and a "Single Version" may
+    // well be another cut, so only the listed ones count.
     private const string SameRecording =
-        @"remaster|deluxe|edition|edición|expanded|anniversary|aniversario|remasterizado" +
-        @"|(?:standard|album|original|international|explicit|clean|extended|special|complete|digital)\s+version" +
-        @"|versión\s+(?:estándar|original|internacional|extendida|especial|completa)";
+        @"\b(?:remaster\w*|(?:super)?deluxe|edition|(?:re)?edici[oó]n|expanded|anniversary|aniversario)\b" +
+        @"|\b(?:standard|album|original|international|explicit|clean|edited|extended|special|complete|digital|us|uk|\d{4})\s+version\b" +
+        @"|\bversi[oó]n\s+(?:estándar|original|internacional|extendida|especial|completa|expl[ií]cita|[aá]lbum|limpia|editada)\b";
 
-    [GeneratedRegex(@"[\(\[](?![^\)\]]*" + OtherRecording + @")[^\)\]]*(" + SameRecording + @"|mono|stereo|bonus|reissue)[^\)\]]*[\)\]]", RegexOptions.IgnoreCase)]
-    private static partial Regex EditionInBrackets();
+    [GeneratedRegex(SameRecording, RegexOptions.IgnoreCase)]
+    private static partial Regex SameRecordingWord();
 
-    // Not from a dash inside brackets: "(Taylor's Version - Deluxe)" would be left open.
-    [GeneratedRegex(@"\s-\s(?![^\(\[]*[\)\]])(?!.*" + OtherRecording + @").*(" + SameRecording + @").*$", RegexOptions.IgnoreCase)]
-    private static partial Regex EditionAfterDash();
+    // In brackets these mean an edition too; after a bare dash they may be the title.
+    [GeneratedRegex(SameRecording + @"|\b(?:mono|stereo|bonus|reissue)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex EditionWord();
+
+    // What follows "with" or "+" after an edition word, and bonus material with the word that describes it.
+    [GeneratedRegex(@"(?<keep>\b(?:remaster\w*|(?:super)?deluxe|edition|(?:re)?edici[oó]n|expanded)\b.*?)(?:\+|\b(?:with|con|plus|including|incluye)\b).*|(?:\b\w+\s+)?\bbonus\b.*", RegexOptions.IgnoreCase)]
+    private static partial Regex Extras();
+
+    [GeneratedRegex(@"\b(?:versi[oó]n\s+)?(?:live|en vivo|en directo|en concierto)\b(?:\s+version\b)?", RegexOptions.IgnoreCase)]
+    private static partial Regex Live();
+
+    [GeneratedRegex(@"\s[-–—]\s|[/,;+()\[\]]")]
+    private static partial Regex Separator();
+
+    // With one level of brackets inside ("(Remastered (2009))"), so the pair is never cut in half.
+    [GeneratedRegex(@"[\(\[]((?:[^\(\)\[\]]|[\(\[][^\(\)\[\]]*[\)\]])*)[\)\]]")]
+    private static partial Regex Bracketed();
+
+    // Everything after a dash up to the next bracket; not from a dash inside brackets.
+    [GeneratedRegex(@"\s-\s(?![^\(\[]*[\)\]])([^\(\)\[\]]*[^\s\(\)\[\]])")]
+    private static partial Regex AfterDash();
 
     [GeneratedRegex(@"[^\p{L}\p{N}]+")]
     private static partial Regex NonAlphanumeric();
