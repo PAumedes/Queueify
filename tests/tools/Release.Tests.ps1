@@ -24,7 +24,7 @@ $commits = @(
     [pscustomobject]@{ Hash = 'ddddddd'; Subject = 'ci: build on windows'; Body = '' }
     [pscustomobject]@{ Hash = 'eeeeeee'; Subject = 'feat(sync)!: store albums differently'; Body = '' }
     [pscustomobject]@{ Hash = 'fffffff'; Subject = 'test: cover the token cache'; Body = '' }
-    [pscustomobject]@{ Hash = '1111111'; Subject = "Merge branch 'fix/x'"; Body = '' }
+    [pscustomobject]@{ Hash = '1111111'; Subject = 'Merge duplicate albums'; Body = '' }
 )
 $section = Get-ChangelogSection -Version '1.1.0' -Date '2026-10-13' -Commits $commits
 Check ($section -match '(?m)^## \[1\.1\.0\] - 2026-10-13$') 'section starts with the version and date'
@@ -34,7 +34,7 @@ Check ($section -match '### Features[\s\S]*- \*\*settings:\*\* turn Settings int
 Check ($section -match '### Fixes[\s\S]*- \*\*ui:\*\* leave a rail where the panel was \(bbbbbbb\)') 'fixes listed'
 Check ($section -match '### Documentation[\s\S]*- explain sync \(ccccccc\)') 'docs without a scope'
 Check ($section -match '### Build and CI[\s\S]*- build on windows \(ddddddd\)') 'build and CI grouped'
-Check ($section -notmatch 'Merge branch') 'merge commits are left out'
+Check ($section -match '### Other[\s\S]*- Merge duplicate albums \(1111111\)') 'an ordinary commit whose title starts with Merge is listed'
 Check ($section -match '### Tests[\s\S]*cover the token cache') 'tests have their own group'
 
 # ── Release notes come back out of the changelog ──
@@ -90,7 +90,8 @@ Check ((Unlisted @((Commit 'aaaaaaa1' 'feat(web): dark theme'))).Count -eq 0) 'e
 Check ((Unlisted @((Commit 'ccccccc' 'feat(web): dark theme'))) -join '' -eq '- **web:** dark theme (ccccccc)') 'the same subject in another commit is not listed; the line to add is returned'
 Check ((Unlisted @((Commit 'ccccccc' 'fix(ui): keep the focus'))).Count -eq 0) 'a line written without a hash lists the commit with that subject'
 Check ((Unlisted @((Commit 'ccccccc' 'fix(ui): keep the Focus'))).Count -eq 1) 'subjects are compared exactly'
-Check ((Unlisted @((Commit 'ccccccc' 'chore(release): v1.6.0'), (Commit 'ddddddd' "Merge branch 'main'"))).Count -eq 0) 'release commits and merges need no line'
+Check ((Unlisted @((Commit 'ccccccc' 'chore(release): v1.6.0'))).Count -eq 0) 'release commits need no line'
+Check ((Unlisted @((Commit 'ddddddd' 'Merge duplicate albums'))) -join '' -eq '- Merge duplicate albums (ddddddd)') 'a commit titled Merge needs its line like any other'
 
 # ── Reading commits from git, with accents, from a console in an old code page ──
 $repo = Join-Path ([IO.Path]::GetTempPath()) ("queueify-release-test-" + [guid]::NewGuid().ToString('N'))
@@ -145,6 +146,9 @@ try {
     git switch -q topic; git merge -q --no-edit main; git switch -q main; git merge -q --no-ff --no-edit topic
     $ships = @(Get-CommitsSinceLastTag -ShippingOnly).Subject | Sort-Object
     Check (($ships -join ', ') -eq 'feat: on main, fix: on the branch') "a release ships: $($ships -join ', ')"
+    # Real merges are left out by git, not by their titles: the changelog's commits have none either.
+    $listed = @(Get-CommitsSinceLastTag).Subject | Sort-Object
+    Check (($listed -join ', ') -eq 'docs: reword the changelog, feat: on main, fix: on the branch') "a changelog lists no merge commits: $($listed -join ', ')"
 
     # Arguments reach git exactly, backslashes and quotes included (Windows command-line rules).
     foreach ($message in 'C:\x y\', 'back\\ slash\\', 'a\"b c', 'fix: a "quoted" path C:\dir\') {

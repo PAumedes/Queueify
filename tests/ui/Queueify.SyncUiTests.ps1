@@ -14,21 +14,11 @@ $Tree = [System.Windows.Automation.TreeScope]
 $Cond = [System.Windows.Automation.Condition]
 $script:failures = 0
 . (Join-Path $PSScriptRoot 'Evidence.ps1')
+. (Join-Path $PSScriptRoot 'Lookups.ps1')
 
 function Check([bool]$ok, [string]$what) {
     if (-not $ok) { $script:failures++ }
     '{0}  {1}' -f $(if ($ok) { 'PASS' } else { 'FAIL' }), $what
-}
-function All { $script:root.FindAll($Tree::Descendants, $Cond::TrueCondition) }
-function Find([string]$name, [string]$type = '*') {
-    All | Where-Object { $_.Current.Name -like $name -and $_.Current.ControlType.ProgrammaticName -like "ControlType.$type" } | Select-Object -First 1
-}
-function FindId([string]$id) { All | Where-Object { $_.Current.AutomationId -eq $id } | Select-Object -First 1 }
-# For what a click, a key or a new page should make appear: the tree can be without it for a moment. A
-# single Find is for what is already there, or may or must be absent.
-function Wait-Find([string]$name, [string]$type = '*', [int]$seconds = 15) {
-    for ($i = 0; $i -lt $seconds * 2; $i++) { $el = Find $name $type; if ($el) { return $el }; Start-Sleep -Milliseconds 500 }
-    $null
 }
 function Invoke($el) {
     $pattern = $null

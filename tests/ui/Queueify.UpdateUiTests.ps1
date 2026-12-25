@@ -14,6 +14,7 @@ $Tree = [System.Windows.Automation.TreeScope]
 $Cond = [System.Windows.Automation.Condition]
 $script:failures = 0
 . (Join-Path $PSScriptRoot 'Evidence.ps1')
+. (Join-Path $PSScriptRoot 'Lookups.ps1')
 
 function Check([bool]$ok, [string]$what) {
     if (-not $ok) { $script:failures++ }
@@ -54,27 +55,8 @@ function Stop-App {
     Get-AppProcess | ForEach-Object { $_.Kill(); $_.WaitForExit(10000) | Out-Null }
 }
 
-function All { $script:root.FindAll($Tree::Descendants, $Cond::TrueCondition) }
-function Find([string]$name, [string]$type = '*') {
-    All | Where-Object { $_.Current.Name -like $name -and $_.Current.ControlType.ProgrammaticName -like "ControlType.$type" } | Select-Object -First 1
-}
 function Select-Item($el) { $el.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 800 }
-# Only for what a check expects to be there: right after a change (typing, focus scrolling the page) it can
-# be missing from the tree for a moment, so ask again for up to 3 s.
-function FindId([string]$id) {
-    for ($try = 1; ; $try++) {
-        $found = All | Where-Object { $_.Current.AutomationId -eq $id } | Select-Object -First 1
-        if ($found -or $try -ge 10) { return $found }
-        Start-Sleep -Milliseconds 300
-    }
-}
 function Invoke($el) { $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 800 }
-# For what a click, a key or a new page should make appear: the tree can be without it for a moment. A
-# single Find is for what is already there, or may or must be absent.
-function Wait-Find([string]$name, [string]$type = '*', [int]$seconds = 15) {
-    for ($i = 0; $i -lt $seconds * 2; $i++) { $el = Find $name $type; if ($el) { return $el }; Start-Sleep -Milliseconds 500 }
-    $null
-}
 
 # ── A pretend GitHub on this PC: path -> response, changed between the checks ──
 $routes = [hashtable]::Synchronized(@{})
@@ -184,17 +166,15 @@ Open-Help
 $before = @(Get-AppProcess | ForEach-Object Id)
 Invoke (FindId 'InstallUpdateButton')
 $gap = $false
-$seen = @()   # when each look ended and which processes had a window, to tell what a failure saw
 for ($i = 0; $i -lt 1200; $i++) {
     $windows = @(Get-AppProcess | Where-Object { $_.MainWindowHandle -ne 0 })
-    $seen += "$((Get-Date).ToString('ss.fff'))=$($windows.Id -join '+')"
     if ($windows.Count -eq 0) { $gap = $true }
     if ($windows | Where-Object { $_.Id -notin $before }) { break }
     Start-Sleep -Milliseconds 100
 }
 Wait-App $before
 Check ($null -ne $script:root) 'Queueify restarts after updating'
-Check (-not $gap) "a Queueify window is on screen the whole time$(if ($gap) { " (before: $($before -join '+'); seen: $($seen -join ', '))" })"
+Check (-not $gap) 'a Queueify window is on screen the whole time'
 Check ((Get-FileHash $copy -Algorithm SHA256).Hash.ToLowerInvariant() -eq $sha256 -and (Get-Item $copy).LastWriteTimeUtc.Year -gt 2001) 'the downloaded exe is in place, under the same name'
 Check (-not (Test-Path "$copy.old") -and -not (Test-Path "$copy.download")) 'the old exe is removed after the restart'
 Check (@(Get-AppProcess).Count -eq 1) 'the old copy closed'
@@ -277,9 +257,10 @@ if ($box) {
     }
     Check ($null -ne $ok) "the message box can be closed (it holds: $(($inBox | ForEach-Object { "$($_.Current.ControlType.ProgrammaticName) '$($_.Current.Name)'" }) -join ', '))"
     if ($ok) {
-        Add-Type -Namespace QueueifyTest -Name User32 -MemberDefinition '[DllImport("user32.dll")] public static extern System.IntPtr SendMessage(System.IntPtr window, int message, System.IntPtr w, System.IntPtr l);'
+        Add-Type -Namespace QueueifyTest -Name User32 -MemberDefinition '[DllImport("user32.dll")] public static extern bool PostMessage(System.IntPtr window, int message, System.IntPtr w, System.IntPtr l);'
         $BM_CLICK = 0xF5
-        [QueueifyTest.User32]::SendMessage([IntPtr]$ok.Current.NativeWindowHandle, $BM_CLICK, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+        # Posted, not sent: a hung box must not hang the test.
+        [QueueifyTest.User32]::PostMessage([IntPtr]$ok.Current.NativeWindowHandle, $BM_CLICK, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
     }
 }
 Check ($null -ne (Wait-Find "*is in place but didn't start, so your Queueify exe won't open*")) 'this window stays and says the new version did not start'

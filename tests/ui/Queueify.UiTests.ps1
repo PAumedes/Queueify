@@ -15,6 +15,7 @@ $Tree = [System.Windows.Automation.TreeScope]
 $Cond = [System.Windows.Automation.Condition]
 $script:failures = 0
 . (Join-Path $PSScriptRoot 'Evidence.ps1')
+. (Join-Path $PSScriptRoot 'Lookups.ps1')
 
 function Check([bool]$ok, [string]$what) {
     if (-not $ok) { $script:failures++ }
@@ -57,31 +58,6 @@ function Stop-TestApp {
     Get-AppProcess | ForEach-Object { $_.Kill(); $_.WaitForExit(10000) | Out-Null }
 }
 
-# FindAll can throw "Unrecognized error" while the window is changing (a card opening); it works a moment later.
-function All {
-    for ($try = 1; ; $try++) {
-        try { return $script:root.FindAll($Tree::Descendants, $Cond::TrueCondition) }
-        catch { if ($try -ge 5) { throw }; Start-Sleep -Milliseconds 300 }
-    }
-}
-function Find([string]$name, [string]$type = '*') {
-    All | Where-Object { $_.Current.Name -like $name -and $_.Current.ControlType.ProgrammaticName -like "ControlType.$type" } | Select-Object -First 1
-}
-# Only for what a check expects to be there: right after a change (typing, focus scrolling the page) it can
-# be missing from the tree for a moment, so ask again for up to 3 s.
-function FindId([string]$id) {
-    for ($try = 1; ; $try++) {
-        $found = All | Where-Object { $_.Current.AutomationId -eq $id } | Select-Object -First 1
-        if ($found -or $try -ge 10) { return $found }
-        Start-Sleep -Milliseconds 300
-    }
-}
-# For what a click, a key or a new page should make appear: the tree can be without it for a moment. A
-# single Find is for what is already there, or may or must be absent.
-function Wait-Find([string]$name, [string]$type = '*', [int]$seconds = 15) {
-    for ($i = 0; $i -lt $seconds * 2; $i++) { $el = Find $name $type; if ($el) { return $el }; Start-Sleep -Milliseconds 500 }
-    $null
-}
 function Invoke($el) { $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 800 }
 function Select-Item($el) { $el.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 800 }
 function SetText($el, [string]$text) { $el.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($text) }

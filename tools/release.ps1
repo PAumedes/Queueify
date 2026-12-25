@@ -56,8 +56,9 @@ function Get-NextVersion([string]$current, [string[]]$subjects, [string]$body = 
 function Get-ChangelogSection([string]$Version, [string]$Date, $Commits) {
     $lines = @("## [$Version] - $Date", '')
     $entries = foreach ($c in $Commits) {
-        # Merges, and the release commits of earlier pre-releases, aren't changes.
-        if ($c.Subject -like 'Merge *' -or $c.Subject -match '^chore\(release\): v') { continue }
+        # The release commits of earlier pre-releases aren't changes. Merges never get here: git leaves them
+        # out, and an ordinary commit may well be titled "Merge ...".
+        if ($c.Subject -match '^chore\(release\): v') { continue }
         if ($c.Subject -notmatch $SubjectPattern) {
             # git revert's "Revert "…"" and anything else that slipped past the hook: listed as is.
             [pscustomobject]@{ Group = 'Other'; Line = "- $($c.Subject) ($($c.Hash))" }
@@ -180,7 +181,7 @@ function Get-UnlistedCommits([string]$Section, $Commits) {
     $hashes = @($lines | ForEach-Object { if ($_ -match '\(([0-9a-f]{7,40})\)$') { $Matches[1] } })
     foreach ($c in $Commits) {
         $line = (Get-ChangelogSection -Version '0' -Date '0' -Commits @($c)) -split "`n" | Where-Object { $_ -like '- *' }
-        if (-not $line) { continue }   # merges and release commits have no line
+        if (-not $line) { continue }   # release commits have no line
         # Git abbreviates hashes to different lengths as a repository grows.
         if ($hashes | Where-Object { $c.Hash.StartsWith($_) -or $_.StartsWith($c.Hash) }) { continue }
         $entry = $line -replace ' \([0-9a-f]+\)$'
