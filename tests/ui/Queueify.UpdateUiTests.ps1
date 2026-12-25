@@ -69,8 +69,10 @@ function FindId([string]$id) {
     }
 }
 function Invoke($el) { $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 800 }
-function Wait-Find([string]$name, [int]$seconds = 15) {
-    for ($i = 0; $i -lt $seconds * 2; $i++) { $el = Find $name; if ($el) { return $el }; Start-Sleep -Milliseconds 500 }
+# For what a click, a key or a new page should make appear: the tree can be without it for a moment. A
+# single Find is for what is already there, or may or must be absent.
+function Wait-Find([string]$name, [string]$type = '*', [int]$seconds = 15) {
+    for ($i = 0; $i -lt $seconds * 2; $i++) { $el = Find $name $type; if ($el) { return $el }; Start-Sleep -Milliseconds 500 }
     $null
 }
 
@@ -130,11 +132,11 @@ Check ($null -ne $script:root) 'Queueify starts from the copy'
 $badge = $null
 for ($i = 0; $i -lt 30 -and -not $badge; $i++) { Start-Sleep -Milliseconds 500; $badge = Badge }
 Check ($null -ne $badge) 'a newer release shows as a dot on Help'
-Check ($null -ne (Find '*new version is out: Queueify 99.0.0*') -and $null -ne (Find 'Show' 'Button')) 'and a short note at the bottom, with Show'
-Check ((Find 'Find an album' 'Edit').Current.HasKeyboardFocus) 'the keyboard stays in the search box'
+Check ($null -ne (Wait-Find '*new version is out: Queueify 99.0.0*') -and $null -ne (Wait-Find 'Show' 'Button')) 'and a short note at the bottom, with Show'
+Check ((Wait-Find 'Find an album' 'Edit').Current.HasKeyboardFocus) 'the keyboard stays in the search box'
 Open-Help
 Check ($null -ne (Wait-Find '*new version is out: Queueify 99.0.0*')) 'Help → About offers it'
-Check ($null -eq (Badge) -and $null -ne (Find 'Help' 'ListItem')) 'opening Help clears the dot'
+Check ($null -eq (Badge) -and $null -ne (Wait-Find 'Help' 'ListItem')) 'opening Help clears the dot'
 
 # ── A download that doesn't match the release is refused, the exe stays, and it can be tried again ──
 $stamp = (Get-Item $copy).LastWriteTimeUtc
@@ -143,7 +145,7 @@ $stamp = (Get-Item $copy).LastWriteTimeUtc
 Invoke (FindId 'InstallUpdateButton')
 Check ($null -ne (Wait-Find "*doesn't match the release*")) 'a download that does not match is refused'
 Check (((Get-Item $copy).LastWriteTimeUtc -eq $stamp) -and -not (Test-Path "$copy.download") -and -not (Test-Path "$copy.old")) 'the exe is left as it was'
-Check ($null -ne (Find 'Release page')) 'the release page is offered too'
+Check ($null -ne (Wait-Find 'Release page')) 'the release page is offered too'
 $retry = FindId 'InstallUpdateButton'
 Check ($null -ne $retry -and $retry.Current.Name -eq 'Try again' -and $retry.Current.HasKeyboardFocus) 'Try again is offered, with the keyboard on it'
 
@@ -159,9 +161,9 @@ Select-Item (Find 'To listen*' 'ListItem')
 $problem = $null
 for ($i = 0; $i -lt 40 -and -not $problem; $i++) { Start-Sleep -Milliseconds 500; $problem = Find 'Help, there''s a problem with the update' 'ListItem' }
 Check ($null -ne $problem) 'a failure found on another page puts the dot back on Help'
-Check ($null -ne (Find "*doesn't match the release*")) 'and a note says what happened'
+Check ($null -ne (Wait-Find "*doesn't match the release*")) 'and a note says what happened'
 Open-Help
-Check ($null -ne (Find "*doesn't match the release*") -and $null -ne (FindId 'InstallUpdateButton')) 'Help shows it, with Try again'
+Check ($null -ne (Wait-Find "*doesn't match the release*") -and $null -ne (FindId 'InstallUpdateButton')) 'Help shows it, with Try again'
 Stop-App
 
 # ── A download that fails can be tried again; then the new exe takes the old one's place, and Queueify
@@ -173,9 +175,9 @@ Start-App
 Open-Help
 Invoke (FindId 'InstallUpdateButton')
 Select-Item (Find 'To listen*' 'ListItem')
-(Find 'Find an album' 'Edit').SetFocus()
+(Wait-Find 'Find an album' 'Edit').SetFocus()
 Check ($null -ne (Wait-Find '*GitHub answered with an error (404)*')) 'a failed download says so'
-Check ((Find 'Find an album' 'Edit').Current.HasKeyboardFocus) 'a failure doesn''t take the keyboard from the search box'
+Check ((Wait-Find 'Find an album' 'Edit').Current.HasKeyboardFocus) 'a failure doesn''t take the keyboard from the search box'
 Offer '99.0.0' $sha256
 Open-Help
 [System.IO.File]::SetLastWriteTimeUtc($copy, [datetime]'2001-01-01')
@@ -281,7 +283,7 @@ if ($box) {
     }
 }
 Check ($null -ne (Wait-Find "*is in place but didn't start, so your Queueify exe won't open*")) 'this window stays and says the new version did not start'
-Check ($null -ne (Find 'Releases page' 'Button')) 'the releases page comes first'
+Check ($null -ne (Wait-Find 'Releases page' 'Button')) 'the releases page comes first'
 Check ($null -ne (FindId 'InstallUpdateButton') -and (FindId 'InstallUpdateButton').Current.Name -eq 'Try again') 'and offers to download it again'
 Check (@(Get-AppProcess | Where-Object { $_.Id -notin $before }).Count -eq 0) 'no second Queueify started'
 }
