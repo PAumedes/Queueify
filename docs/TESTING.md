@@ -42,10 +42,13 @@ clipboard. Leave the mouse and keyboard alone while they run.
 
 `.github/workflows/ui-tests.yml` builds the portable app and runs the three UI suites above, in that order, on a
 Windows runner. It runs on pull requests that change the app (`Queueify`, `Queueify.Core`, `Queueify.Launcher`),
-the UI tests, the build and package scripts (`tools\package.ps1`, `tools\Pack`, `tools\firestore.rules`,
-`tools\firestore-emulator.ps1`), `Directory.Packages.props`, `Directory.Build.props`, `global.json`,
+the UI tests, the build and package scripts (`tools\package.ps1`, `tools\Pack`, `tools\firestore-emulator.ps1`),
+the Firestore rules (`tools\firestore.rules`), `Directory.Packages.props`, `Directory.Build.props`, `global.json`,
 `CHANGELOG.md` or the workflow itself. It also runs by hand from the Actions tab. It is not a required check.
-When a run fails, it uploads the results and the exe as the `ui-test-failure` artifact.
+When a run fails, it uploads the results and the exe as the `ui-test-failure` artifact. When a suite stops on an
+error, it saves a picture of the whole screen as `TestResults\<suite>.png`, and lists the window's controls in
+the suite's log in `TestResults\`. On your own PC that picture can show other open windows. The `TestResults\`
+folder is not committed (`.gitignore`).
 
 `tools\package.ps1` checks what the UI tests can't: the download starts under another name from an empty
 folder, keeps its data in local app data (default mode), and a taskbar pin would start the downloaded exe.
