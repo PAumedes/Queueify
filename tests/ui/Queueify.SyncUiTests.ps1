@@ -13,16 +13,13 @@ $A = [System.Windows.Automation.AutomationElement]
 $Tree = [System.Windows.Automation.TreeScope]
 $Cond = [System.Windows.Automation.Condition]
 $script:failures = 0
+. (Join-Path $PSScriptRoot 'Evidence.ps1')
+. (Join-Path $PSScriptRoot 'Lookups.ps1')
 
 function Check([bool]$ok, [string]$what) {
     if (-not $ok) { $script:failures++ }
     '{0}  {1}' -f $(if ($ok) { 'PASS' } else { 'FAIL' }), $what
 }
-function All { $script:root.FindAll($Tree::Descendants, $Cond::TrueCondition) }
-function Find([string]$name, [string]$type = '*') {
-    All | Where-Object { $_.Current.Name -like $name -and $_.Current.ControlType.ProgrammaticName -like "ControlType.$type" } | Select-Object -First 1
-}
-function FindId([string]$id) { All | Where-Object { $_.Current.AutomationId -eq $id } | Select-Object -First 1 }
 function Invoke($el) {
     $pattern = $null
     if ($el.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) { $pattern.Invoke() }
@@ -76,25 +73,25 @@ Check ($sync.Current.Name -like 'Sync: keep*') "sync item before connecting: $($
 $sync.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
 $sync.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
 Start-Sleep 2
-Check ($null -ne (Find 'Copy security rules' 'Button')) 'setup dialog lists the Firebase steps (opened by a double trigger)'
+Check ($null -ne (Wait-Find 'Copy security rules' 'Button')) 'setup dialog lists the Firebase steps (opened by a double trigger)'
 Check (-not (Test-Path (Join-Path $data 'crash.log'))) 'a double trigger does not crash'
 Check ((FindId 'PageTitle').Current.Name -eq 'To listen') 'the current page stays "To listen"'
 
 Invoke (Find 'Connect' 'Button')
-Check ($null -ne (Find 'Paste the Firebase project ID*')) 'an empty project id is rejected inside the dialog'
+Check ($null -ne (Wait-Find 'Paste the Firebase project ID*')) 'an empty project id is rejected inside the dialog'
 
 SetText (Find 'Firebase project ID' 'Edit') 'https://console.firebase.google.com/u/0/project/demo-queueify/firestore'
 Invoke (Find 'Connect' 'Button')
 Start-Sleep 3
-$code = Find 'Sync code' 'Edit'
+$code = Wait-Find 'Sync code' 'Edit'
 $codeText = if ($code) { $code.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value } else { '' }
 Check ($codeText -like 'queueify:demo-queueify:*') "connected; sync code shown: $codeText"
 Invoke (FindId 'CloseButton')
-Check ($null -ne (Find 'Synced*' 'ListItem')) "sync item after connecting: $((Find '*ynced*' 'ListItem').Current.Name)"
+Check ($null -ne (Wait-Find 'Synced*' 'ListItem')) "sync item after connecting: $((Find '*ynced*' 'ListItem').Current.Name)"
 
 SetText (Find 'Find an album' 'Edit') 'Virus - Locura 1985'
 Start-Sleep 2
-Invoke (Find 'Add *without a link' 'Hyperlink')
+Invoke (Wait-Find 'Add *without a link' 'Hyperlink')
 Start-Sleep 4
 
 $proc.CloseMainWindow() | Out-Null
@@ -112,6 +109,7 @@ Check (-not (Test-Path (Join-Path $data 'crash.log'))) 'no crash log'
 }
 catch {
     Check $false "test stopped with an error: $_"
+    Save-Evidence 'sync' $_
 }
 finally {
     Stop-TestApp

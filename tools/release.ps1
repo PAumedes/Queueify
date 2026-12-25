@@ -56,8 +56,9 @@ function Get-NextVersion([string]$current, [string[]]$subjects, [string]$body = 
 function Get-ChangelogSection([string]$Version, [string]$Date, $Commits) {
     $lines = @("## [$Version] - $Date", '')
     $entries = foreach ($c in $Commits) {
-        # Merges, and the release commits of earlier pre-releases, aren't changes.
-        if ($c.Subject -like 'Merge *' -or $c.Subject -match '^chore\(release\): v') { continue }
+        # The release commits of earlier pre-releases aren't changes. Merges never get here: git leaves them
+        # out, and an ordinary commit may well be titled "Merge ...".
+        if ($c.Subject -match '^chore\(release\): v') { continue }
         if ($c.Subject -notmatch $SubjectPattern) {
             # git revert's "Revert "…"" and anything else that slipped past the hook: listed as is.
             [pscustomobject]@{ Group = 'Other'; Line = "- $($c.Subject) ($($c.Hash))" }
@@ -157,13 +158,35 @@ function Invoke-Git {
     if ($output.Length -gt 0) { $output.TrimEnd("`n").Split("`n") }
 }
 
-function Get-CommitsSinceLastTag([switch]$FinalOnly) {
+# -ShippingOnly leaves out the commits that change nothing but the changelog: they ship nothing to list.
+function Get-CommitsSinceLastTag([switch]$FinalOnly, [switch]$ShippingOnly) {
     $last = Select-LastTag @(Invoke-Git tag --list 'v*' --merged HEAD) -FinalOnly:$FinalOnly
     $range = if ($last) { "$last..HEAD" } else { 'HEAD' }
-    $raw = Invoke-Git log $range --no-merges --format='%h%x1f%s%x1f%b%x1e'
+    # --full-history: with a path, git would otherwise drop a side of a merge that left those paths as they were.
+    $paths = @()
+    if ($ShippingOnly) { $paths = '--full-history', '--', '.', ':(exclude)CHANGELOG.md' }
+    $raw = Invoke-Git log $range --no-merges --format='%h%x1f%s%x1f%b%x1e' @paths
     foreach ($record in (($raw -join "`n") -split [char]0x1e)) {
         $f = $record.Trim("`n").Split([char]0x1f)
         if ($f.Count -ge 2 -and $f[0]) { [pscustomobject]@{ Hash = $f[0]; Subject = $f[1]; Body = $f[2] } }
+    }
+}
+
+<#
+    The commits that would ship without the section naming them, each as the line to add. A commit is named
+    by its hash, or by a line with its subject and no hash, for a line written before its commit has one.
+#>
+function Get-UnlistedCommits([string]$Section, $Commits) {
+    $lines = @($Section -split "`r?`n" | ForEach-Object { $_.TrimEnd() })
+    $hashes = @($lines | ForEach-Object { if ($_ -match '\(([0-9a-f]{7,40})\)$') { $Matches[1] } })
+    foreach ($c in $Commits) {
+        $line = (Get-ChangelogSection -Version '0' -Date '0' -Commits @($c)) -split "`n" | Where-Object { $_ -like '- *' }
+        if (-not $line) { continue }   # release commits have no line
+        # Git abbreviates hashes to different lengths as a repository grows.
+        if ($hashes | Where-Object { $c.Hash.StartsWith($_) -or $_.StartsWith($c.Hash) }) { continue }
+        $entry = $line -replace ' \([0-9a-f]+\)$'
+        if ($lines -ccontains $entry) { continue }
+        "$entry ($($c.Hash))"
     }
 }
 

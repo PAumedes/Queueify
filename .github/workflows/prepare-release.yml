@@ -1,0 +1,68 @@
+# Run by hand from the Actions tab. Writes the release commit with tools/release.ps1 and pushes it to a
+# release/vX.Y.Z branch. Merging that branch's pull request publishes the release (release.yml).
+# The pull request is opened by a person: one opened with the workflow's token would not run CI.
+name: Prepare release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version (X.Y.Z or X.Y.Z-rc.N). Leave empty to take it from the commits.
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Only from main
+        if: github.ref != 'refs/heads/main'
+        shell: pwsh
+        run: throw "Releases are made from main. Run this again with 'Use workflow from' set to main."
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # Only the commit is pushed. The tag release.ps1 makes stays on this runner: release.yml makes the
+      # real one after the merged commit has built.
+      - name: Write the release commit
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Get-ProjectVersion { ([regex]::Match((Get-Content -Raw Queueify/Queueify.csproj), '<Version>([^<]+)</Version>')).Groups[1].Value }
+
+          # Until the last release has its tag, the commits would be counted into two releases.
+          $current = Get-ProjectVersion
+          if (-not $env:VERSION -and -not (git tag --list "v$current")) {
+              throw "v$current isn't published yet. Wait for its release to finish, or give the version by hand."
+          }
+
+          git config user.name $env:GITHUB_ACTOR
+          git config user.email "$env:GITHUB_ACTOR_ID+$env:GITHUB_ACTOR@users.noreply.github.com"
+          tools/release.ps1 -Version $env:VERSION
+
+          $version = Get-ProjectVersion
+          $branch = "release/v$version"
+          if (git ls-remote origin "refs/heads/$branch") {
+              throw "The branch $branch already exists. Merge its pull request, or delete the branch and run this again."
+          }
+          git push origin "HEAD:refs/heads/$branch"
+          if ($LASTEXITCODE -ne 0) { throw "Couldn't push $branch." }
+
+          $title = [uri]::EscapeDataString("chore(release): v$version")
+          $link = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/compare/main...$($branch)?quick_pull=1&title=$title"
+          @(
+              "## v$version is ready"
+              ''
+              "**[Open the pull request]($link)**. Merging it publishes the release."
+              ''
+              (tools/release.ps1 -Notes "v$version")
+          ) | Add-Content $env:GITHUB_STEP_SUMMARY

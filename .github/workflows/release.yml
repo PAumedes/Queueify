@@ -1,20 +1,92 @@
-# Publishes a GitHub release for a tag created by tools/release.ps1, with the portable exe and the
-# notes from CHANGELOG.md. Tags with a pre-release suffix (v1.2.0-rc.1) become pre-releases.
+# Publishes a GitHub release with the portable exe and the notes from CHANGELOG.md, either when a release
+# pull request (prepare-release.yml) is merged into main or when a tag made by tools/release.ps1 is pushed.
+# Versions with a pre-release suffix (v1.2.0-rc.1) become pre-releases.
 name: Release
 
 on:
   push:
+    branches: [main]
     tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+    # Applies to the branch only: GitHub does not filter tag pushes by path.
+    paths: [CHANGELOG.md]
 
 permissions:
   contents: read
 
+# Per ref, so that two changelog merges queue up and the second finds the first one's tag. Not one group for
+# everything: GitHub cancels all but the newest waiting run, which could drop a tag's run.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.decide.outputs.release }}
+      tag: ${{ steps.decide.outputs.tag }}
+      sha: ${{ steps.decide.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # A tag push must match the project version. A push to main releases only a version with no tag yet:
+      # one that has it is published already, or is being published by the tag's own run.
+      - name: What to release
+        id: decide
+        shell: bash
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Queueify/Queueify.csproj | head -n1)
+          tag="v$version"
+          release=true
+          if [[ $GITHUB_REF_TYPE == tag ]]; then
+            if [[ $GITHUB_REF_NAME != "$tag" ]]; then
+              echo "::error::Tag $GITHUB_REF_NAME doesn't match the project version $version"
+              exit 1
+            fi
+          else
+            existing=$(git ls-remote origin "refs/tags/$tag")
+            if [[ -n $existing ]]; then
+              release=false
+              echo "$tag exists: nothing to release from main."
+            fi
+          fi
+          {
+            echo "release=$release"
+            echo "tag=$tag"
+            echo "sha=$(git rev-parse HEAD)"
+          } >> "$GITHUB_OUTPUT"
+
+      # Whatever reached main after the release pull request was prepared would ship without being in any
+      # changelog, since the next one starts at this release's tag.
+      - name: The changelog lists everything that ships
+        if: steps.decide.outputs.release == 'true' && github.ref_type == 'branch'
+        shell: pwsh
+        env:
+          TAG: ${{ steps.decide.outputs.tag }}
+        run: |
+          . ./tools/release.ps1
+          $version = $env:TAG.TrimStart('v')
+          $section = Get-ReleaseNotes -Changelog (Get-Content -Raw CHANGELOG.md) -Version $version
+          $commits = @(Get-CommitsSinceLastTag -FinalOnly:($version -notmatch '-') -ShippingOnly)
+          $unlisted = @(Get-UnlistedCommits -Section $section -Commits $commits)
+          if ($unlisted) {
+              # One per line, to be copied. Subjects are anyone's text: a carriage return would start a line
+              # the runner reads as a command, and it reads ##[ anywhere in a line.
+              $unlisted -replace '\p{Cc}', ' ' -replace '##\[', '## [' | Write-Host
+              throw "The commits above would ship in $env:TAG without being in its changelog. Add those lines to its section of CHANGELOG.md in a pull request; merging it starts the release again."
+          }
+
   build:
+    needs: plan
+    if: needs.plan.outputs.release == 'true'
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
 
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
@@ -31,18 +103,14 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Tag matches the project version
-        shell: pwsh
-        run: |
-          $version = ([xml](Get-Content Queueify/Queueify.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
-          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME doesn't match the project version $version" }
-
-      # Before the long steps: a tag without a CHANGELOG section fails here, in seconds.
+      # Before the long steps: a version without a CHANGELOG section fails here, in seconds.
       - name: Release notes
         shell: pwsh
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
         run: |
           New-Item -ItemType Directory -Force notes | Out-Null
-          tools/release.ps1 -Notes $env:GITHUB_REF_NAME | Set-Content -Encoding utf8NoBOM notes/release-notes.md
+          tools/release.ps1 -Notes $env:TAG | Set-Content -Encoding utf8NoBOM notes/release-notes.md
 
       - name: Release tool tests
         shell: powershell
@@ -86,7 +154,7 @@ jobs:
           if-no-files-found: ignore
 
   publish:
-    needs: build
+    needs: [plan, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -96,15 +164,28 @@ jobs:
           name: release
           path: release
 
+      # The tag of a merged release pull request is made here, so it only ever exists for a build that passed.
       - name: Create the GitHub release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          SHA: ${{ needs.plan.outputs.sha }}
         run: |
+          # An annotated tag lists its commit on a second, ^{} line.
+          tagged=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "refs/tags/$TAG" "refs/tags/$TAG^{}" | tail -n1 | cut -f1)
+          if [[ -z $tagged ]]; then
+            at=(--target "$SHA")
+          elif [[ $tagged == "$SHA" ]]; then
+            at=(--verify-tag)
+          else
+            echo "::error::$TAG is on $tagged, but this run built $SHA"
+            exit 1
+          fi
           prerelease=()
-          [[ $GITHUB_REF_NAME == *-* ]] && prerelease=(--prerelease)
-          gh release create "$GITHUB_REF_NAME" release/dist/*.exe \
+          [[ $TAG == *-* ]] && prerelease=(--prerelease)
+          gh release create "$TAG" release/dist/*.exe \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Queueify $GITHUB_REF_NAME" \
+            --title "Queueify $TAG" \
             --notes-file release/notes/release-notes.md \
-            --verify-tag "${prerelease[@]}"
+            "${at[@]}" "${prerelease[@]}"

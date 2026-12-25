@@ -1,0 +1,102 @@
+# The UI tests (Windows UI Automation) against the built app. Apart from CI because they are slow and only
+# matter when the app can change; CHANGELOG.md is listed so that every release pull request runs them.
+name: UI tests
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - Queueify/**
+      - Queueify.Core/**
+      - Queueify.Launcher/**
+      - tests/ui/**
+      - Directory.Packages.props
+      - Directory.Build.props
+      - global.json
+      - tools/package.ps1
+      - tools/Pack/**
+      - tools/firestore.rules
+      - tools/firestore-emulator.ps1
+      - CHANGELOG.md
+      - .github/workflows/ui-tests.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ui:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          global-json-file: global.json
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.Packages.props', '**/Directory.Build.props', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # The runner's screen is 1024x768, where the app's window is so narrow that toolbar buttons move into
+      # the overflow menu and the tests cannot find them.
+      - name: A desktop-sized screen
+        shell: powershell
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+
+      - name: Build the portable app
+        id: build
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          tools/package.ps1
+          New-Item -ItemType Directory -Force TestResults | Out-Null
+
+      # Each suite runs whether or not the ones before it passed, so one run shows every failure. They are
+      # started the way their headers say: the runner's own wrapper would stop them at the first
+      # non-terminating error. Their exit code is the number of failures.
+      - name: App
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: powershell
+        timeout-minutes: 10
+        run: powershell -ExecutionPolicy Bypass -File tests\ui\Queueify.UiTests.ps1 -Exe dist\Queueify\Queueify.exe | Tee-Object TestResults\app.log
+
+      - name: Start the Firestore emulator
+        id: emulator
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 5
+        run: tools/firestore-emulator.ps1 -Background
+
+      - name: Sync
+        if: ${{ !cancelled() && steps.emulator.outcome == 'success' }}
+        shell: powershell
+        timeout-minutes: 10
+        run: powershell -ExecutionPolicy Bypass -File tests\ui\Queueify.SyncUiTests.ps1 -Exe dist\Queueify\Queueify.exe | Tee-Object TestResults\sync.log
+
+      - name: Updates
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: powershell
+        timeout-minutes: 15
+        run: powershell -ExecutionPolicy Bypass -File tests\ui\Queueify.UpdateUiTests.ps1 -Exe dist\Queueify\Queueify.exe | Tee-Object TestResults\update.log
+
+      # The results, and the exe they were run against to repeat a failure on a PC.
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: failure()
+        with:
+          name: ui-test-failure
+          path: |
+            TestResults/
+            dist/*.exe
+          if-no-files-found: ignore

@@ -14,6 +14,8 @@ $A = [System.Windows.Automation.AutomationElement]
 $Tree = [System.Windows.Automation.TreeScope]
 $Cond = [System.Windows.Automation.Condition]
 $script:failures = 0
+. (Join-Path $PSScriptRoot 'Evidence.ps1')
+. (Join-Path $PSScriptRoot 'Lookups.ps1')
 
 function Check([bool]$ok, [string]$what) {
     if (-not $ok) { $script:failures++ }
@@ -56,11 +58,6 @@ function Stop-TestApp {
     Get-AppProcess | ForEach-Object { $_.Kill(); $_.WaitForExit(10000) | Out-Null }
 }
 
-function All { $script:root.FindAll($Tree::Descendants, $Cond::TrueCondition) }
-function Find([string]$name, [string]$type = '*') {
-    All | Where-Object { $_.Current.Name -like $name -and $_.Current.ControlType.ProgrammaticName -like "ControlType.$type" } | Select-Object -First 1
-}
-function FindId([string]$id) { All | Where-Object { $_.Current.AutomationId -eq $id } | Select-Object -First 1 }
 function Invoke($el) { $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 800 }
 function Select-Item($el) { $el.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 800 }
 function SetText($el, [string]$text) { $el.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($text) }
@@ -116,7 +113,7 @@ Set-FirstRun
 
 # ── Closing the app during the tour must not bring the tour back ──
 Start-App
-Check ($null -ne (Find '*1 of 4*')) 'quick tour starts on a first run'
+Check ($null -ne (Wait-Find '*1 of 4*')) 'quick tour starts on a first run'
 Stop-App
 # The single-file app runs from a copy unpacked elsewhere; in portable mode its data must still land next to the exe.
 Check ((Get-Content -Raw (Join-Path $data 'ui.json')) -match '"TourSeen":\s*true') 'layout is saved in the Data folder next to Queueify.exe'
@@ -128,12 +125,12 @@ Set-FirstRun
 Start-App
 
 # ── First run: quick tour ──
-Check ($null -ne (Find '*1 of 4*')) 'quick tour starts on first run (step 1 of 4)'
+Check ($null -ne (Wait-Find '*1 of 4*')) 'quick tour starts on first run (step 1 of 4)'
 foreach ($step in 2..4) {
-    Invoke (Find 'Next' 'Button')
-    Check ($null -ne (Find "*$step of 4*")) "quick tour step $step of 4"
+    Invoke (Wait-Find 'Next' 'Button')
+    Check ($null -ne (Wait-Find "*$step of 4*")) "quick tour step $step of 4"
 }
-Invoke (Find 'Done' 'Button')
+Invoke (Wait-Find 'Done' 'Button')
 Check ($null -eq (Find '*of 4*')) 'quick tour closes with Done'
 
 # ── Navigation and page headers ──
@@ -170,7 +167,7 @@ Check (@($unnamed).Count -eq 0) "all visible buttons have names ($(@($unnamed).C
 # ── Add an album (no API keys yet: add without a link) ──
 SetText (Find 'Find an album' 'Edit') 'Charly Garcia - Clics Modernos 1983'
 Start-Sleep 2
-$addLink = Find 'Add *without a link' 'Hyperlink'
+$addLink = Wait-Find 'Add *without a link' 'Hyperlink'
 Check ($null -ne $addLink) 'offers to add without a link when no service is connected'
 $magazineBox = Find 'Magazine (optional)' 'Edit'
 # Measured again for up to 3 s: right after the search the panel may still be laying out.
@@ -183,14 +180,14 @@ Check $below `
     "what the search found shows right under it, above the magazine field (link bottom $($addLink.Current.BoundingRectangle.Bottom), magazine top $($magazineBox.Current.BoundingRectangle.Top))"
 Invoke $addLink
 Check ((Find 'To listen*' 'ListItem').Current.Name -like '*1*') "badge counts 1 album: $((Find 'To listen*' 'ListItem').Current.Name)"
-Check ($null -ne (Find 'Clics Modernos' 'Text')) 'album shows in the queue'
+Check ($null -ne (Wait-Find 'Clics Modernos' 'Text')) 'album shows in the queue'
 Check ((FindId 'PageSummary').Current.Name -like '1 album waiting*') "summary updates: $((FindId 'PageSummary').Current.Name)"
-Check ($null -ne (Find 'Added *Clics Modernos*')) 'notification with Undo after adding'
+Check ($null -ne (Wait-Find 'Added *Clics Modernos*')) 'notification with Undo after adding'
 
 # ── Listened + undo ──
-Invoke (Find 'Mark as listened' 'Button')
+Invoke (Wait-Find 'Mark as listened' 'Button')
 Check ((Find 'Listened*' 'ListItem').Current.Name -like '*1*') "listened badge: $((Find 'Listened*' 'ListItem').Current.Name)"
-Invoke (Find 'Undo' 'Button')
+Invoke (Wait-Find 'Undo' 'Button')
 Check ((Find 'To listen*' 'ListItem').Current.Name -like '*1*' -and (Find 'Listened*' 'ListItem').Current.Name -eq 'Listened') `
     "undo moves it back: $((Find 'To listen*' 'ListItem').Current.Name) / $((Find 'Listened*' 'ListItem').Current.Name)"
 
@@ -198,9 +195,9 @@ Check ((Find 'To listen*' 'ListItem').Current.Name -like '*1*' -and (Find 'Liste
 $covers = Find 'Cover view*'
 $covers.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
 Start-Sleep 1
-Check ($null -ne (Find 'Clics Modernos' 'Text')) 'cover view shows the album'
+Check ($null -ne (Wait-Find 'Clics Modernos' 'Text')) 'cover view shows the album'
 Invoke (Find 'Hide this panel*' 'Button')
-$rail = Find 'Show the Add albums panel*' 'Button'
+$rail = Wait-Find 'Show the Add albums panel*' 'Button'
 Check ($null -eq (Find 'Find an album' 'Edit') -and $null -eq (Find 'Magazine*' 'Edit') -and $null -ne $rail) `
     'add panel hides and a rail offers it back'
 # The way back sits where the panel was (left of the page), not somewhere else on the screen.
@@ -210,7 +207,7 @@ Check ($null -ne $rail -and $rail.Current.BoundingRectangle.Right -lt (FindId 'P
 # ── Photo page ──
 Select-Item (Find 'Magazine photo*' 'ListItem')
 Check ((FindId 'PageTitle').Current.Name -eq 'Magazine photo') 'photo page title'
-Check ($null -ne (Find 'Open photo*' 'Button')) 'photo page offers Open photo'
+Check ($null -ne (Wait-Find 'Open photo*' 'Button')) 'photo page offers Open photo'
 
 # Reading a photo goes through Windows' clipboard, imaging and OCR, all calls compiled ahead of time in the
 # download. The page's lines are buttons, so they work by keyboard and screen reader too.
@@ -220,13 +217,13 @@ $photo = [System.Drawing.Image]::FromFile((Resolve-Path "$PSScriptRoot\..\..\Que
 [System.Windows.Forms.Clipboard]::SetImage($photo); $photo.Dispose()
 # Reading a photo opens the Add albums panel; put it back as it was for the checks after this one.
 $paneWasHidden = $null -ne (Find 'Show the Add albums panel*' 'Button')
-Invoke (Find 'Paste*' 'Button')
+Invoke (Wait-Find 'Paste*' 'Button')
 $line = $null
 for ($i = 0; $i -lt 20 -and -not $line; $i++) { Start-Sleep -Milliseconds 500; $line = Find 'Clics modernos (Interdisc, 1983)' 'Button' }
 Check ($null -ne $line) 'a pasted magazine photo is read: its lines are buttons'
 if ($line) {
     Invoke $line
-    Check ((Find 'Find an album' 'Edit').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value -eq 'Clics modernos 1983') `
+    Check ((Wait-Find 'Find an album' 'Edit').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value -eq 'Clics modernos 1983') `
         'choosing a line puts it in the search, tidied'
     SetText (Find 'Find an album' 'Edit') ''
 }
@@ -237,39 +234,39 @@ Keys '{F1}'
 Check ((FindId 'PageTitle').Current.Name -eq 'Help') 'F1 opens Help'
 Check ($null -eq (Find 'Show the Add albums panel*' 'Button')) 'Help uses the full width: no rail'
 foreach ($section in 'Quick guide', 'Keyboard shortcuts', 'Troubleshooting', 'About Queueify') {
-    Check ($null -ne (Find $section 'Text')) "help section: $section"
+    Check ($null -ne (Wait-Find $section 'Text')) "help section: $section"
 }
-Check ($null -ne (Find 'Version 1.*' 'Text')) "about shows the version: $((Find 'Version*' 'Text').Current.Name)"
-Check ($null -ne (Find 'Replay the quick tour' 'Button')) 'help can replay the tour'
+Check ($null -ne (Wait-Find 'Version 1.*' 'Text')) "about shows the version: $((Find 'Version*' 'Text').Current.Name)"
+Check ($null -ne (Wait-Find 'Replay the quick tour' 'Button')) 'help can replay the tour'
 
 Stop-App
 
 # ── Second start: no tour, layout remembered ──
 Start-App
 Check ($null -eq (Find '*1 of 4*')) 'quick tour does not repeat on the next start'
-Check ($null -ne (Find 'Clics Modernos' 'Text')) 'queue persisted'
-$coverState = (Find 'Cover view*').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState
+Check ($null -ne (Wait-Find 'Clics Modernos' 'Text')) 'queue persisted'
+$coverState = (Wait-Find 'Cover view*').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState
 Check ($coverState -eq 'On') "cover view remembered ($coverState)"
-Check ($null -eq (Find 'Find an album' 'Edit') -and $null -ne (Find 'Show the Add albums panel*' 'Button')) `
+Check ($null -eq (Find 'Find an album' 'Edit') -and $null -ne (Wait-Find 'Show the Add albums panel*' 'Button')) `
     'a hidden panel stays hidden after a restart, with the rail to bring it back'
 Invoke (Find 'Show the Add albums panel*' 'Button')
-Check ($null -ne (Find 'Find an album' 'Edit') -and $null -eq (Find 'Show the Add albums panel*' 'Button')) 'the rail brings the panel back'
+Check ($null -ne (Wait-Find 'Find an album' 'Edit') -and $null -eq (Find 'Show the Add albums panel*' 'Button')) 'the rail brings the panel back'
 Keys '^b'
-$rail = Find 'Show the Add albums panel*' 'Button'
+$rail = Wait-Find 'Show the Add albums panel*' 'Button'
 Check ($null -ne $rail -and $rail.Current.HasKeyboardFocus) 'Ctrl+B hides the panel and leaves keyboard focus on the rail'
 Keys '^b'
-Check ($null -ne (Find 'Find an album' 'Edit') -and (Find 'Find an album' 'Edit').Current.HasKeyboardFocus) 'Ctrl+B again brings it back, ready to type'
+Check ($null -ne (Wait-Find 'Find an album' 'Edit') -and (Find 'Find an album' 'Edit').Current.HasKeyboardFocus) 'Ctrl+B again brings it back, ready to type'
 
 # ── Settings page ──
 Select-Item (Find 'Settings*' 'ListItem')
 Check ((FindId 'PageTitle').Current.Name -eq 'Settings') 'Settings opens as a page'
 Check ($null -eq (Find 'Find an album' 'Edit') -and $null -eq (Find 'Show the Add albums panel*' 'Button')) 'Settings uses the full width'
 foreach ($section in 'Music services', 'Appearance', 'Sync between your PCs') {
-    Check ($null -ne (Find $section 'Text')) "settings section: $section"
+    Check ($null -ne (Wait-Find $section 'Text')) "settings section: $section"
 }
 foreach ($service in 'Tidal', 'Spotify') {
     $card = FindId "${service}Card"
-    Check ($null -ne $card -and $null -ne (Find "$service logo" 'Image')) "$service has its own card with its logo"
+    Check ($null -ne $card -and $null -ne (Wait-Find "$service logo" 'Image')) "$service has its own card with its logo"
 }
 Check ((FindId 'TidalStatus').Current.Name -like 'Not connected*') "Tidal status before keys: $((FindId 'TidalStatus').Current.Name)"
 $tidalCard = FindId 'TidalCard'
@@ -286,7 +283,7 @@ Check ($status -notlike 'Testing*' -and $status -notlike 'Searches include*' -an
 Check ($null -ne (FindId 'TidalRemove')) 'keys that failed the test can still be removed'
 Invoke (FindId 'TidalRemove')
 Check ((FindId 'TidalStatus').Current.Name -like 'Not connected*') "removed: $((FindId 'TidalStatus').Current.Name)"
-Invoke (Find 'Undo' 'Button')
+Invoke (Wait-Find 'Undo' 'Button')
 Check ((FindId 'TidalStatus').Current.Name -notlike 'Not connected*') "undo puts the keys back: $((FindId 'TidalStatus').Current.Name)"
 
 $country = FindId 'CountryBox'
@@ -307,19 +304,19 @@ Check ($null -ne (Find 'Windows language settings' 'Hyperlink')) 'a way out to W
 # Every settings row is as tall as the next: the Theme, Language and Layout controls (each centred in its
 # row) are equally spaced. Scrolled to the end of the page, so all three are on screen.
 (FindId 'SettingsPanel').GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern).SetScrollPercent(-1, 100); Start-Sleep 1
-$resetLayout = Find 'Reset layout' 'Button'
+$resetLayout = Wait-Find 'Reset layout' 'Button'
 $centres = (FindId 'ThemeBox'), (FindId 'LanguageBox'), $resetLayout | ForEach-Object { $r = $_.Current.BoundingRectangle; $r.Top + $r.Height / 2 }
 # (Layout's longer caption may wrap and add a few pixels; the spacing kept for a hidden note added 12 and more.)
 Check ([math]::Abs(($centres[1] - $centres[0]) - ($centres[2] - $centres[1])) -le 8) "settings rows are the same height ($($centres -join ', '))"
 $theme = FindId 'ThemeBox'
 $theme.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
 Start-Sleep 1
-Select-Item (Find 'Light' 'ListItem')
+Select-Item (Wait-Find 'Light' 'ListItem')
 Check ($null -ne $theme) 'theme can be chosen'
 
-Invoke (Find 'Reset layout' 'Button')
-Check ((FindId 'PageTitle').Current.Name -eq 'To listen' -and $null -ne (Find 'Find an album' 'Edit')) 'Reset layout shows the original view'
-$coverState = (Find 'Cover view*').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState
+Invoke (Wait-Find 'Reset layout' 'Button')
+Check ((FindId 'PageTitle').Current.Name -eq 'To listen' -and $null -ne (Wait-Find 'Find an album' 'Edit')) 'Reset layout shows the original view'
+$coverState = (Wait-Find 'Cover view*').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState
 Check ($coverState -eq 'Off') "reset layout goes back to the list view ($coverState)"
 Stop-App
 
@@ -337,8 +334,8 @@ $languageBox = FindId 'LanguageBox'
 $languageBox.SetFocus(); Start-Sleep -Milliseconds 500
 $languageBox.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
 Start-Sleep 1
-Select-Item (Find 'Español' 'ListItem')
-$restart = Find 'Restart Queueify' 'Button'
+Select-Item (Wait-Find 'Español' 'ListItem')
+$restart = Wait-Find 'Restart Queueify' 'Button'
 Check ($null -ne $restart) 'choosing a language offers a restart'
 $oldId = $script:proc.Id
 Invoke $restart
@@ -353,7 +350,7 @@ if ($next) {
     $script:proc = $next | Select-Object -First 1
     $script:root = $A::FromHandle($script:proc.MainWindowHandle)
     Check ((FindId 'PageTitle').Current.Name -eq 'Para escuchar') "in Spanish after the restart: $((FindId 'PageTitle').Current.Name)"
-    Check ($null -ne (Find 'Configuración*' 'ListItem') -and $null -ne (Find 'Buscar un álbum' 'Edit')) 'navigation and fields are in Spanish'
+    Check ($null -ne (Wait-Find 'Configuración*' 'ListItem') -and $null -ne (Wait-Find 'Buscar un álbum' 'Edit')) 'navigation and fields are in Spanish'
     $toggle = All | Where-Object { $_.Current.AutomationId -eq 'TogglePaneButton' } | Select-Object -First 1
     Check ($toggle.Current.Name -notlike '*Navigation*') "WinUI's own texts follow the app language too: $($toggle.Current.Name)"
     Stop-App
@@ -366,6 +363,7 @@ if (Test-Path $crash) { Get-Content $crash | Select-Object -First 20 }
 }
 catch {
     Check $false "test stopped with an error: $_"
+    Save-Evidence 'app' $_
 }
 finally {
     Stop-TestApp

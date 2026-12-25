@@ -13,6 +13,8 @@ $A = [System.Windows.Automation.AutomationElement]
 $Tree = [System.Windows.Automation.TreeScope]
 $Cond = [System.Windows.Automation.Condition]
 $script:failures = 0
+. (Join-Path $PSScriptRoot 'Evidence.ps1')
+. (Join-Path $PSScriptRoot 'Lookups.ps1')
 
 function Check([bool]$ok, [string]$what) {
     if (-not $ok) { $script:failures++ }
@@ -29,8 +31,10 @@ Copy-Item $Exe $copy
 # English texts for the checks, and no quick tour in the way.
 '{ "Language": "en", "TourSeen": true }' | Set-Content -Encoding UTF8 (Join-Path $env:LOCALAPPDATA 'Queueify\ui.json')
 
+# Only processes by that name are asked for their path: asking every process takes most of a second, long
+# enough for one window to close and the next to open during a single look, which then sees neither.
 function Get-AppProcess {
-    Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$appCache\", [StringComparison]::OrdinalIgnoreCase) }
+    Get-Process Queueify -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$appCache\", [StringComparison]::OrdinalIgnoreCase) }
 }
 
 # Waits for a Queueify window that wasn't there before.
@@ -51,17 +55,8 @@ function Stop-App {
     Get-AppProcess | ForEach-Object { $_.Kill(); $_.WaitForExit(10000) | Out-Null }
 }
 
-function All { $script:root.FindAll($Tree::Descendants, $Cond::TrueCondition) }
-function Find([string]$name, [string]$type = '*') {
-    All | Where-Object { $_.Current.Name -like $name -and $_.Current.ControlType.ProgrammaticName -like "ControlType.$type" } | Select-Object -First 1
-}
 function Select-Item($el) { $el.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 800 }
-function FindId([string]$id) { All | Where-Object { $_.Current.AutomationId -eq $id } | Select-Object -First 1 }
 function Invoke($el) { $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 800 }
-function Wait-Find([string]$name, [int]$seconds = 15) {
-    for ($i = 0; $i -lt $seconds * 2; $i++) { $el = Find $name; if ($el) { return $el }; Start-Sleep -Milliseconds 500 }
-    $null
-}
 
 # ── A pretend GitHub on this PC: path -> response, changed between the checks ──
 $routes = [hashtable]::Synchronized(@{})
@@ -119,11 +114,11 @@ Check ($null -ne $script:root) 'Queueify starts from the copy'
 $badge = $null
 for ($i = 0; $i -lt 30 -and -not $badge; $i++) { Start-Sleep -Milliseconds 500; $badge = Badge }
 Check ($null -ne $badge) 'a newer release shows as a dot on Help'
-Check ($null -ne (Find '*new version is out: Queueify 99.0.0*') -and $null -ne (Find 'Show' 'Button')) 'and a short note at the bottom, with Show'
-Check ((Find 'Find an album' 'Edit').Current.HasKeyboardFocus) 'the keyboard stays in the search box'
+Check ($null -ne (Wait-Find '*new version is out: Queueify 99.0.0*') -and $null -ne (Wait-Find 'Show' 'Button')) 'and a short note at the bottom, with Show'
+Check ((Wait-Find 'Find an album' 'Edit').Current.HasKeyboardFocus) 'the keyboard stays in the search box'
 Open-Help
 Check ($null -ne (Wait-Find '*new version is out: Queueify 99.0.0*')) 'Help → About offers it'
-Check ($null -eq (Badge) -and $null -ne (Find 'Help' 'ListItem')) 'opening Help clears the dot'
+Check ($null -eq (Badge) -and $null -ne (Wait-Find 'Help' 'ListItem')) 'opening Help clears the dot'
 
 # ── A download that doesn't match the release is refused, the exe stays, and it can be tried again ──
 $stamp = (Get-Item $copy).LastWriteTimeUtc
@@ -132,7 +127,7 @@ $stamp = (Get-Item $copy).LastWriteTimeUtc
 Invoke (FindId 'InstallUpdateButton')
 Check ($null -ne (Wait-Find "*doesn't match the release*")) 'a download that does not match is refused'
 Check (((Get-Item $copy).LastWriteTimeUtc -eq $stamp) -and -not (Test-Path "$copy.download") -and -not (Test-Path "$copy.old")) 'the exe is left as it was'
-Check ($null -ne (Find 'Release page')) 'the release page is offered too'
+Check ($null -ne (Wait-Find 'Release page')) 'the release page is offered too'
 $retry = FindId 'InstallUpdateButton'
 Check ($null -ne $retry -and $retry.Current.Name -eq 'Try again' -and $retry.Current.HasKeyboardFocus) 'Try again is offered, with the keyboard on it'
 
@@ -148,9 +143,9 @@ Select-Item (Find 'To listen*' 'ListItem')
 $problem = $null
 for ($i = 0; $i -lt 40 -and -not $problem; $i++) { Start-Sleep -Milliseconds 500; $problem = Find 'Help, there''s a problem with the update' 'ListItem' }
 Check ($null -ne $problem) 'a failure found on another page puts the dot back on Help'
-Check ($null -ne (Find "*doesn't match the release*")) 'and a note says what happened'
+Check ($null -ne (Wait-Find "*doesn't match the release*")) 'and a note says what happened'
 Open-Help
-Check ($null -ne (Find "*doesn't match the release*") -and $null -ne (FindId 'InstallUpdateButton')) 'Help shows it, with Try again'
+Check ($null -ne (Wait-Find "*doesn't match the release*") -and $null -ne (FindId 'InstallUpdateButton')) 'Help shows it, with Try again'
 Stop-App
 
 # ── A download that fails can be tried again; then the new exe takes the old one's place, and Queueify
@@ -161,15 +156,17 @@ $routes['/Queueify-99.0.0-win-x64.exe'] = @{ Status = '404 Not Found'; Delay = 3
 Start-App
 Open-Help
 Invoke (FindId 'InstallUpdateButton')
-(Find 'Find an album' 'Edit').SetFocus()
+Select-Item (Find 'To listen*' 'ListItem')
+(Wait-Find 'Find an album' 'Edit').SetFocus()
 Check ($null -ne (Wait-Find '*GitHub answered with an error (404)*')) 'a failed download says so'
-Check ((Find 'Find an album' 'Edit').Current.HasKeyboardFocus) 'a failure doesn''t take the keyboard from the search box'
+Check ((Wait-Find 'Find an album' 'Edit').Current.HasKeyboardFocus) 'a failure doesn''t take the keyboard from the search box'
 Offer '99.0.0' $sha256
+Open-Help
 [System.IO.File]::SetLastWriteTimeUtc($copy, [datetime]'2001-01-01')
 $before = @(Get-AppProcess | ForEach-Object Id)
 Invoke (FindId 'InstallUpdateButton')
 $gap = $false
-for ($i = 0; $i -lt 300; $i++) {
+for ($i = 0; $i -lt 1200; $i++) {
     $windows = @(Get-AppProcess | Where-Object { $_.MainWindowHandle -ne 0 })
     if ($windows.Count -eq 0) { $gap = $true }
     if ($windows | Where-Object { $_.Id -notin $before }) { break }
@@ -215,6 +212,9 @@ Stop-App
 Offer '99.0.0' $sha256
 Start-App
 Open-Help
+# The note at the bottom repeats the offer's sentence for a few seconds: let it go first, so that the check
+# after Skip is about the offer.
+for ($i = 0; $i -lt 30 -and (Find 'Show' 'Button'); $i++) { Start-Sleep -Milliseconds 500 }
 Invoke (FindId 'SkipUpdateButton')
 Check ($null -eq (Find '*new version is out*')) 'Skip this version closes the offer'
 Stop-App
@@ -245,11 +245,32 @@ for ($i = 0; $i -lt 60 -and -not $box; $i++) {
     $box = $A::RootElement.FindAll($Tree::Children, $Cond::TrueCondition) | Where-Object { $_.Current.ClassName -eq '#32770' -and $_.Current.Name -eq 'Queueify' } | Select-Object -First 1
 }
 Check ($null -ne $box) 'the new exe says it is damaged'
-if ($box) { Invoke ($box.FindAll($Tree::Descendants, $Cond::TrueCondition) | Where-Object { $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' } | Select-Object -First 1) }
+if ($box) {
+    # The box can be listed a moment before its button is. Windows PowerShell's UI Automation may report that
+    # button as a Pane with nothing to invoke, so it is found by name (in Windows' language) and clicked
+    # through its window handle.
+    $ok = $null
+    for ($i = 0; $i -lt 20 -and -not $ok; $i++) {
+        $inBox = @($box.FindAll($Tree::Children, $Cond::TrueCondition))
+        $ok = $inBox | Where-Object { $_.Current.Name -in 'OK', 'Aceptar' -and $_.Current.ProcessId -eq $box.Current.ProcessId -and $_.Current.NativeWindowHandle -ne 0 } | Select-Object -First 1
+        if (-not $ok) { Start-Sleep -Milliseconds 300 }
+    }
+    Check ($null -ne $ok) "the message box can be closed (it holds: $(($inBox | ForEach-Object { "$($_.Current.ControlType.ProgrammaticName) '$($_.Current.Name)'" }) -join ', '))"
+    if ($ok) {
+        Add-Type -Namespace QueueifyTest -Name User32 -MemberDefinition '[DllImport("user32.dll")] public static extern bool PostMessage(System.IntPtr window, int message, System.IntPtr w, System.IntPtr l);'
+        $BM_CLICK = 0xF5
+        # Posted, not sent: a hung box must not hang the test.
+        [QueueifyTest.User32]::PostMessage([IntPtr]$ok.Current.NativeWindowHandle, $BM_CLICK, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+    }
+}
 Check ($null -ne (Wait-Find "*is in place but didn't start, so your Queueify exe won't open*")) 'this window stays and says the new version did not start'
-Check ($null -ne (Find 'Releases page' 'Button')) 'the releases page comes first'
+Check ($null -ne (Wait-Find 'Releases page' 'Button')) 'the releases page comes first'
 Check ($null -ne (FindId 'InstallUpdateButton') -and (FindId 'InstallUpdateButton').Current.Name -eq 'Try again') 'and offers to download it again'
 Check (@(Get-AppProcess | Where-Object { $_.Id -notin $before }).Count -eq 0) 'no second Queueify started'
+}
+catch {
+    Check $false "test stopped with an error: $_"
+    Save-Evidence 'update' $_
 }
 finally {
     Stop-App
