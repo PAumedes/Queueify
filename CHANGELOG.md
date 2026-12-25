@@ -6,6 +6,47 @@ Each release section is written by `tools\release.ps1` from the
 [Conventional Commits](https://www.conventionalcommits.org/) since the previous tag. Don't edit released
 sections by hand; to change what the next release says, write better commit messages.
 
+## [1.5.2] - 2026-12-25
+
+### Fixes
+
+- **search:** stop "live" matching "Love" and read reissue suffixes (12355c1)
+- **search:** stop very long titles and filter text from stalling (112e4a3)
+- **search:** keep only the live or re-recorded part of an album's suffix (6b84ede)
+- **web:** update ASP.NET Core packages for security advisories (130de01)
+- **core:** find updates after the project is renamed to Batea (98ce425)
+- **search:** keep live and re-recorded albums apart from the original (248b3e5)
+
+### Documentation
+
+- correct what starts the UI tests (de601aa)
+- match the release steps to how the repository merges (60d9f2f)
+- correct the release steps and what to do when one fails (1bf6374)
+- describe releasing from GitHub Actions (6c2fc48)
+
+### Tests
+
+- **ui:** share the window lookups; list commits titled Merge (9476a3a)
+- **ui:** wait for what a change should make appear (22d3a7d)
+- **ui:** look for the app's window quickly during the restart (f837c92)
+- **ui:** say what was seen when no window was on screen (53b3507)
+- **ui:** close the damaged-download message box by its window (d3b41ad)
+- **ui:** let the update note and message box settle before acting (2679db8)
+- **ui:** wait for an element that a change has not shown yet (e3c6649)
+- **ui:** retry when the window changes while it is being read (c99faa3)
+- **ui:** go back to adding albums before looking for the search box (3181822)
+- **ui:** give the runner a desktop-sized screen (7045497)
+- **ui:** fail on errors and keep a picture of the screen (354f4e9)
+- **web:** use a patched Microsoft.Extensions.Validation (323f776)
+
+### Build and CI
+
+- list the lines a changelog is missing one per line (a98695b)
+- run the UI tests when packaging or sync rules change (acb447d)
+- stop a release that ships changes its changelog omits (d6d78e8)
+- run the UI tests on pull requests that can change the app (2cd4758)
+- prepare and publish releases from GitHub Actions (4ccbcf8)
+
 ## [1.5.1] - 2026-10-15
 
 ### Fixes
