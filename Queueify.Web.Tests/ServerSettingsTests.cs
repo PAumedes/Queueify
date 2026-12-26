@@ -39,8 +39,8 @@ public sealed class ServerSettingsTests
             ("Batea:Proxy:KnownProxies:0", "10.0.0.9"), ("Queueify:Proxy:KnownNetworks:0", "10.1.0.0/16"),
             ("Batea:Proxy:KnownNetworks:0", ""));   // all empty: not set
 
-        Assert.Equal(["10.0.0.9"], config.GetSection(config.SettingKey("Proxy:KnownProxies")).Get<string[]>());
-        Assert.Equal(["10.1.0.0/16"], config.GetSection(config.SettingKey("Proxy:KnownNetworks")).Get<string[]>());
+        Assert.Equal(["10.0.0.9"], config.GetSection(config.SettingKey("Proxy:KnownProxies")).Get<string[]>()!);
+        Assert.Equal(["10.1.0.0/16"], config.GetSection(config.SettingKey("Proxy:KnownNetworks")).Get<string[]>()!);
     }
 
     // The image sets a data folder itself. Under the new name it would beat the Queueify__DataDir of an existing
