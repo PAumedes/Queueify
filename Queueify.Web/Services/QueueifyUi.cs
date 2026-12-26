@@ -65,8 +65,6 @@ public static class QueueifyUi
         services.AddScoped<LanguageState>();
         services.AddScoped<CircuitHandler, LocCircuitHandler>();
 
-        // No e-mail goes out from this server, so there is nothing for "confirm your account" to wait for.
-        services.Configure<IdentityOptions>(o => o.SignIn.RequireConfirmedAccount = false);
         services.Replace(ServiceDescriptor.Scoped<IdentityErrorDescriber, LocalizedIdentityErrors>());
         return builder;
     }

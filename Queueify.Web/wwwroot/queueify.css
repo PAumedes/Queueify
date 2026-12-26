@@ -234,6 +234,7 @@ html body a.q-navitem.active { color: var(--q-violet-text); }
 .q-check.done { background: var(--q-violet); border-color: var(--q-violet); color: #fff; }
 
 .q-menu { position: relative; }
+.q-forgot > summary { cursor: pointer; }
 .q-menu > summary { list-style: none; cursor: pointer; }
 .q-menu > summary::-webkit-details-marker { display: none; }
 .q-menu[open] > summary { background: var(--q-sleeve-2); }
