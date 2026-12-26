@@ -42,6 +42,13 @@
 
 <ExternalLoginPicker />
 
+@* The same words whether or not anything was typed: they say nothing about which accounts exist. *@
+<details class="q-forgot">
+    <summary>@Loc.T("web.acct.forgot.title")</summary>
+    <p>@Loc.T("web.auth.forgot.how")</p>
+    <p><a href="https://github.com/PAumedes/Batea/blob/main/docs/HOSTING.md#forgotten-password" target="_blank" rel="noopener noreferrer">@Loc.T("web.auth.forgot.guide")</a></p>
+</details>
+
 <div class="q-links">
     @if (registerOpen)
     {

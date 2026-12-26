@@ -33,6 +33,44 @@ ASP.NET Core reads `Section__Key` from the environment (or `appsettings.Producti
 The first account: register it yourself before exposing the site, because whoever registers first owns it.
 Check `/healthz` (answers `ok`) for monitoring.
 
+## Forgotten password
+
+The server sends no email, and no page lets anyone ask for a reset. Only the command below makes a reset link.
+Anyone who can run commands on the server, or read its data folder, can reset any account. Keep both private.
+
+1. Run the command on the server. Replace `<email>` with the email of the account.
+   - With Docker: `docker exec queueify dotnet Queueify.Web.dll reset-password <email>`
+   - Without Docker: use the same operating system user as the server, go to the folder that holds
+     `Queueify.Web.dll`, and give the command the same settings as the server.
+     Linux: `Queueify__DataDir=<data folder> dotnet Queueify.Web.dll reset-password <email>`
+     Windows (PowerShell): first `$env:Queueify__DataDir = "<data folder>"`, then
+     `dotnet Queueify.Web.dll reset-password <email>`
+2. The command shows the data folder it used, then a link. Check that the folder is the server's data folder.
+3. Open the link, type the email and choose a new password. The link works once, for one day.
+
+The server can keep running. The command also unlocks an account that was locked after too many wrong passwords.
+
+The link starts with the server's address only if `Queueify__PublicBaseUrl` is an `https` address (or `http` on
+`localhost`). If it does not, type the server's address in front of it.
+
+If something goes wrong:
+
+- "No server data in ...": the command looked in the wrong folder. Check `Queueify__DataDir`.
+- "No account for ...": check the email, and check `Queueify__DataDir`.
+- "Could not use the server data in ...": read the reason at the end of the line. Often the command ran as a
+  different user than the server.
+- The page says "This link doesn’t work for that address": check the email you typed. If it is correct, run the
+  command again to get a new link.
+
+After the reset:
+
+- other browsers are signed out within 30 minutes;
+- PCs that sync with the server stop syncing at once, and you must connect them again;
+- two-factor sign-in stays on, so you still need the authenticator code or a recovery code;
+- passkeys keep working.
+
+The link gives access to the account. Don't share it.
+
 ## Docker (any host with Docker)
 
 ```sh

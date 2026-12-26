@@ -1,3 +1,7 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Queueify.Web.Data;
+
 namespace Queueify.Web.Services;
 
 public static class QueueifyStorageExtensions
@@ -16,8 +20,25 @@ public static class QueueifyStorageExtensions
     /// </summary>
     public static string AccountConnectionString(IConfiguration config, IHostEnvironment env)
     {
-        if (config.GetConnectionString("DefaultConnection") is { Length: > 0 } configured) return configured;
-        var root = Directory.CreateDirectory(DataRootOf(config, env)).FullName;
-        return $"DataSource={Path.Combine(root, "identity.db")}";
+        var root = DataRootOf(config, env);
+        if (config.GetConnectionString("DefaultConnection") is not { Length: > 0 }) Directory.CreateDirectory(root);
+        return ConfiguredAccountConnection(config, root);
+    }
+
+    /// <summary>The same answer as <see cref="AccountConnectionString"/>, creating nothing.</summary>
+    public static string ConfiguredAccountConnection(IConfiguration config, string root) =>
+        config.GetConnectionString("DefaultConnection") is { Length: > 0 } configured ? configured : $"DataSource={Path.Combine(root, "identity.db")}";
+
+    /// <summary>The account database and Identity, the same for the server and for its administrator commands.</summary>
+    public static IServiceCollection AddQueueifyAccounts(this IServiceCollection services, string connectionString)
+    {
+        // A factory for component code (one short context per call), and a scoped context built from it for Identity.
+        services.AddDbContextFactory<ApplicationDbContext>(options => options.UseSqlite(connectionString));
+        services.AddScoped(sp => sp.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContext());
+        services.AddIdentityCore<ApplicationUser>(options => options.Stores.SchemaVersion = IdentitySchemaVersions.Version3)
+            .AddEntityFrameworkStores<ApplicationDbContext>()
+            .AddSignInManager()
+            .AddDefaultTokenProviders();
+        return services;
     }
 }

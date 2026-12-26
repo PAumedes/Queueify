@@ -67,7 +67,7 @@ secrets needs real accounts.
 | --- | --- |
 | Sign in / sign out | **ASP.NET Core Identity** (Blazor Web App template, "Individual accounts"). .NET 10 adds **passkey** support, so a passwordless login is built in. |
 | Social login (fewer passwords to manage) | Add Google and/or GitHub external providers (`AddGoogle`, `AddGitHub`). |
-| Pages | `Login`, `Logout`, `Register`, `ForgotPassword`/`ResetPassword` (only if passwords are used), `Manage` (change email, passkeys, delete account). Scaffolded by the template; restyled with Fluent. |
+| Pages | `Login`, `Logout`, `Register`, `Manage` (change email, passkeys, delete account). Scaffolded by the template; restyled with Fluent. A forgotten password is reset by a server command, not a page ([HOSTING.md](HOSTING.md#forgotten-password)). |
 | Authorisation | `[Authorize]` on every page except Login/Register/Help. Single-user mode option: register disabled after the first user (`AllowRegistration=false`). |
 | Per-user data | The user id picks the database: `data/{userId}/queueify.db`. |
 | Anti-forgery, cookies | Defaults of the template (HTTPS-only, `HttpOnly`, `SameSite=Lax`). |
