@@ -24,9 +24,9 @@ public static class DataEndpoints
     public static IEndpointRouteBuilder MapQueueifyData(this IEndpointRouteBuilder app)
     {
         app.MapGet("/api/export.json", (HttpContext ctx, DataTransfer data) =>
-            Download(ctx, "queueify.json", "application/json", Encoding.UTF8.GetBytes, data.ExportJson));
+            Download(ctx, "batea.json", "application/json", Encoding.UTF8.GetBytes, data.ExportJson));
         app.MapGet("/api/export.csv", (HttpContext ctx, DataTransfer data) =>
-            Download(ctx, "queueify.csv", "text/csv; charset=utf-8", s => [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(s)], data.ExportCsv));
+            Download(ctx, "batea.csv", "text/csv; charset=utf-8", s => [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(s)], data.ExportCsv));
         app.MapPost("/api/import", ImportAsync).DisableAntiforgery();
         return app;
     }

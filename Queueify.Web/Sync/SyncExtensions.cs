@@ -24,6 +24,7 @@ public static class SyncExtensions
         services.AddSingleton(sp => new DataLocation(Queueify.Web.Services.QueueifyStorageExtensions.DataRootOf(
             sp.GetRequiredService<IConfiguration>(), sp.GetRequiredService<IHostEnvironment>())));
 
+        // The application name and the purpose keep the app's earlier name: secrets and cookies are bound to them.
         services.AddDataProtection().SetApplicationName("Queueify");
         services.AddOptions<Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions>()
             .Configure<DataLocation>((options, data) =>

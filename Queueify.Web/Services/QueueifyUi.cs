@@ -54,7 +54,7 @@ public static class QueueifyUi
         services.AddHttpClient(HttpCatalogs.ClientName, c =>
         {
             c.Timeout = TimeSpan.FromSeconds(20);   // ENGINEERING.md: explicit 20 s for HTTP
-            c.DefaultRequestHeaders.UserAgent.ParseAdd("Queueify");
+            c.DefaultRequestHeaders.UserAgent.ParseAdd("Batea");
         });
         services.AddSingleton<ICatalogs, HttpCatalogs>();
         services.AddScoped<AlbumSearch>();
