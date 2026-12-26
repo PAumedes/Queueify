@@ -21,28 +21,29 @@ public class LocalDatesTests
     }
 
     // Browsers still report these; Linux systems without the legacy zone files know only their new names.
+    // The system here is a stand-in that knows just the new one, so this holds on machines that know both.
     [Theory]
-    [InlineData("Africa/Asmera")]
-    [InlineData("America/Buenos_Aires")]
-    [InlineData("America/Catamarca")]
-    [InlineData("America/Cordoba")]
-    [InlineData("America/Godthab")]
-    [InlineData("America/Indianapolis")]
-    [InlineData("America/Jujuy")]
-    [InlineData("America/Louisville")]
-    [InlineData("America/Mendoza")]
-    [InlineData("Asia/Calcutta")]
-    [InlineData("Asia/Katmandu")]
-    [InlineData("Asia/Rangoon")]
-    [InlineData("Asia/Saigon")]
-    [InlineData("Atlantic/Faeroe")]
-    [InlineData("Europe/Kiev")]
-    [InlineData("Pacific/Enderbury")]
-    [InlineData("Pacific/Ponape")]
-    [InlineData("Pacific/Truk")]
-    public void Find_KnowsTheOldNamesBrowsersStillReport(string name)
+    [InlineData("Africa/Asmera", "Africa/Asmara")]
+    [InlineData("America/Buenos_Aires", "America/Argentina/Buenos_Aires")]
+    [InlineData("America/Catamarca", "America/Argentina/Catamarca")]
+    [InlineData("America/Cordoba", "America/Argentina/Cordoba")]
+    [InlineData("America/Godthab", "America/Nuuk")]
+    [InlineData("America/Indianapolis", "America/Indiana/Indianapolis")]
+    [InlineData("America/Jujuy", "America/Argentina/Jujuy")]
+    [InlineData("America/Louisville", "America/Kentucky/Louisville")]
+    [InlineData("America/Mendoza", "America/Argentina/Mendoza")]
+    [InlineData("Asia/Calcutta", "Asia/Kolkata")]
+    [InlineData("Asia/Katmandu", "Asia/Kathmandu")]
+    [InlineData("Asia/Rangoon", "Asia/Yangon")]
+    [InlineData("Asia/Saigon", "Asia/Ho_Chi_Minh")]
+    [InlineData("Atlantic/Faeroe", "Atlantic/Faroe")]
+    [InlineData("Europe/Kiev", "Europe/Kyiv")]
+    [InlineData("Pacific/Enderbury", "Pacific/Kanton")]
+    [InlineData("Pacific/Ponape", "Pacific/Pohnpei")]
+    [InlineData("Pacific/Truk", "Pacific/Chuuk")]
+    public void Find_TranslatesTheOldNamesBrowsersStillReport(string reported, string current)
     {
-        Assert.NotNull(LocalDates.Find(name));
+        Assert.Same(TimeZoneInfo.Utc, LocalDates.Find(reported, name => name == current ? TimeZoneInfo.Utc : null));
     }
 
     [Theory]
