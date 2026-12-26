@@ -35,10 +35,10 @@ public static class QueueifyUi
     /// <summary>
     /// Cookies carry the Secure flag everywhere except Development, whatever the proxy forwards: behind a TLS-terminating
     /// proxy that is not a trusted hop the app sees plain http and would otherwise issue cookies a plain-http hit could read.
-    /// A server that really is kept on plain http (a home LAN) says so with <c>Queueify:AllowInsecureCookies</c>.
+    /// A server that really is kept on plain http (a home LAN) says so with <c>Batea:AllowInsecureCookies</c>.
     /// </summary>
     public static bool SecureCookies(IConfiguration config, IHostEnvironment env) =>
-        !env.IsDevelopment() && !config.GetValue("Queueify:AllowInsecureCookies", false);
+        !env.IsDevelopment() && !config.GetValue(config.SettingKey("AllowInsecureCookies"), false);
 
     public static WebApplicationBuilder AddQueueifyUi(this WebApplicationBuilder builder)
     {
@@ -71,7 +71,7 @@ public static class QueueifyUi
     }
 
     /// <summary>
-    /// Outside Development (unless <c>Queueify:AllowInsecureCookies</c>) every request counts as https: TLS is meant to end at a
+    /// Outside Development (unless <c>Batea:AllowInsecureCookies</c>) every request counts as https: TLS is meant to end at a
     /// reverse proxy, and the antiforgery and sign-in cookies insist on a secure request. Must run before anything that reads the scheme.
     /// </summary>
     /// <summary>False for static files and framework scripts, which carry no language or theme.</summary>

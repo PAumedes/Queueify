@@ -17,6 +17,7 @@ WORKDIR /app
 COPY --from=build /out .
 
 # Everything the server keeps (accounts, queues, keys, models) lives in /data: mount a volume there and back it up whole.
+# The old setting name on purpose: a Batea__ default here would beat the Queueify__DataDir of an existing server.
 ENV Queueify__DataDir=/data \
     Ocr__TessdataPath=/usr/share/tesseract-ocr/5/tessdata \
     ASPNETCORE_HTTP_PORTS=8080

@@ -7,7 +7,7 @@ namespace Queueify.Web.Services;
 
 /// <summary>
 /// Whether a new account may be created now: always for the first one (its owner), then only if
-/// `Queueify:AllowRegistration` says so. "The first one" is remembered in a marker file in the data folder, so
+/// `Batea:AllowRegistration` says so. "The first one" is remembered in a marker file in the data folder, so
 /// deleting the last account (or losing the account database) does not hand the server to the next visitor.
 /// To start over on purpose, delete <c>owner-exists</c> from the data folder together with the account database.
 /// </summary>
@@ -27,7 +27,7 @@ public sealed class RegistrationGate(IConfiguration config, UserManager<Applicat
             Mark();
             ownerExists = true;
         }
-        return QueueifyUi.RegistrationOpen(config.GetValue("Queueify:AllowRegistration", false), ownerExists);
+        return QueueifyUi.RegistrationOpen(config.GetValue(config.SettingKey("AllowRegistration"), false), ownerExists);
     }
 
     /// <summary>Runs <paramref name="create"/> only if registration is open, with the check and the write inside one lock.</summary>
@@ -47,6 +47,6 @@ public sealed class RegistrationGate(IConfiguration config, UserManager<Applicat
     private void Mark()
     {
         Directory.CreateDirectory(data.Root);
-        File.WriteAllText(MarkerPath, "The first account of this server was created; registration stays closed unless Queueify:AllowRegistration is true.\n");
+        File.WriteAllText(MarkerPath, "The first account of this server was created; registration stays closed unless Batea:AllowRegistration is true.\n");
     }
 }

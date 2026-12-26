@@ -267,7 +267,20 @@ public sealed partial class PasswordRecoveryTests : IDisposable
 
         Assert.NotEqual(0, exit);
         Assert.Contains(DataDir, error);
+        Assert.Contains("Batea__DataDir", error);
         Assert.False(Directory.Exists(_root));
+    }
+
+    [Fact]
+    public async Task The_command_reads_the_new_setting_name_too()
+    {
+        var error = new StringWriter();
+
+        // No data there: the folder it looked in is named, which shows where the setting came from.
+        var exit = await ResetPasswordCommand.RunAsync([ResetPasswordCommand.Name, Email, $"--Batea:DataDir={DataDir}"], new StringWriter(), error);
+
+        Assert.NotEqual(0, exit);
+        Assert.Contains(DataDir, error.ToString());
     }
 
     [Fact]

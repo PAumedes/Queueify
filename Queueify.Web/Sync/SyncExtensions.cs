@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Queueify.Services;
 using Queueify.Web.Data;
+using Queueify.Web.Services;
 using Queueify.Web.Storage;
 
 namespace Queueify.Web.Sync;
@@ -16,7 +17,7 @@ public static class SyncExtensions
 {
     private const string Policy = "QueueifySync";
 
-    /// <summary>Per-user stores under <c>Queueify:DataDir</c>, persisted Data Protection keys, tokens and the sync engine.</summary>
+    /// <summary>Per-user stores under <c>Batea:DataDir</c>, persisted Data Protection keys, tokens and the sync engine.</summary>
     public static IServiceCollection AddQueueifySync(this IServiceCollection services)
     {
         // Resolved late, from the final configuration, so tests and hosts can set the folder as they like.
@@ -33,7 +34,7 @@ public static class SyncExtensions
             sp.GetRequiredService<IDataProtectionProvider>().CreateProtector("Queueify.UserSecrets.v1")));
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(sp => new SyncEngine(sp.GetRequiredService<UserStores>(), sp.GetRequiredService<TimeProvider>(),
-            sp.GetRequiredService<IConfiguration>().GetValue("Queueify:Sync:MaxAlbumsPerUser", SyncEngine.DefaultMaxRowsPerUser)));
+            MaxAlbumsPerUser(sp.GetRequiredService<IConfiguration>())));
         services.AddSingleton<SyncLimits>();
         services.AddScoped<PersonalAccessTokens>();
         services.AddScoped<Reauthentication>();
@@ -44,6 +45,9 @@ public static class SyncExtensions
         services.AddAuthorizationBuilder().AddPolicy(Policy, p => p.AddAuthenticationSchemes(TokenAuthenticationHandler.Scheme).RequireAuthenticatedUser());
         return services;
     }
+
+    private static int MaxAlbumsPerUser(IConfiguration config) =>
+        config.GetValue(config.SettingKey("Sync:MaxAlbumsPerUser"), SyncEngine.DefaultMaxRowsPerUser);
 
     public static IEndpointRouteBuilder MapQueueifySync(this IEndpointRouteBuilder app)
     {
@@ -107,24 +111,23 @@ public static class SyncExtensions
 }
 
 /// <summary>
-/// Trusts <c>X-Forwarded-For/Proto</c> only from the proxies listed in <c>Queueify:Proxy:KnownProxies</c> (addresses) and
-/// <c>Queueify:Proxy:KnownNetworks</c> (CIDR), so the rate limit sees real client addresses behind a reverse proxy.
+/// Trusts <c>X-Forwarded-For/Proto</c> only from the proxies listed in <c>Batea:Proxy:KnownProxies</c> (addresses) and
+/// <c>Batea:Proxy:KnownNetworks</c> (CIDR), so the rate limit sees real client addresses behind a reverse proxy.
 /// With neither set, the headers are not trusted at all.
 /// </summary>
 internal sealed class ProxyStartupFilter(IConfiguration configuration) : IStartupFilter
 {
     public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
     {
-        var section = configuration.GetSection("Queueify:Proxy");
-        var proxies = section.GetSection("KnownProxies").Get<string[]>() ?? [];
-        var networks = section.GetSection("KnownNetworks").Get<string[]>() ?? [];
+        var proxies = configuration.GetSection(configuration.SettingKey("Proxy:KnownProxies")).Get<string[]>() ?? [];
+        var networks = configuration.GetSection(configuration.SettingKey("Proxy:KnownNetworks")).Get<string[]>() ?? [];
         if (proxies.Length + networks.Length > 0)
         {
             var options = new Microsoft.AspNetCore.Builder.ForwardedHeadersOptions
             {
                 ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
                     | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto,
-                ForwardLimit = section.GetValue("ForwardLimit", 1),
+                ForwardLimit = configuration.GetValue(configuration.SettingKey("Proxy:ForwardLimit"), 1),
             };
             options.KnownProxies.Clear();
             options.KnownIPNetworks.Clear();

@@ -534,7 +534,7 @@ public static partial class Loc
         ["web.acct.m.email_same"] = "Your email is unchanged.",
         ["web.acct.m.email_changed"] = "Your email address has been changed. Other browsers are signed out within 30 minutes; connect your PCs again.",
         ["cli.reset.usage"] = "Usage: dotnet Queueify.Web.dll reset-password <email>",
-        ["cli.reset.no_data"] = "No server data in {0}. Run this where the server runs, with the same settings (Queueify__DataDir).",
+        ["cli.reset.no_data"] = "No server data in {0}. Run this where the server runs, with the same settings (Batea__DataDir, or Queueify__DataDir if the server uses that one).",
         ["cli.reset.no_account"] = "No account for {0}.",
         ["cli.reset.open"] = "Within one day, open this link, enter {0} and choose a new password:",
         ["cli.reset.add_address"] = "Put your server’s address in front of it.",

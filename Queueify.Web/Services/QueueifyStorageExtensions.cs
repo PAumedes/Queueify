@@ -7,12 +7,12 @@ namespace Queueify.Web.Services;
 public static class QueueifyStorageExtensions
 {
     /// <summary>
-    /// The data folder: <c>Queueify:DataDir</c>, or "App_Data" beside the app. Holds one folder per user (their ids are
+    /// The data folder: <c>Batea:DataDir</c>, or "App_Data" beside the app. Holds one folder per user (their ids are
     /// GUIDs) plus "keys", "tessdata", the account database and the owner marker. The per-user stores and the Data
     /// Protection key ring are registered by <c>AddQueueifySync</c>. Backing up this one folder backs up everything.
     /// </summary>
     public static string DataRootOf(IConfiguration config, IHostEnvironment env) =>
-        Path.GetFullPath(config["Queueify:DataDir"] is { Length: > 0 } root ? root : Path.Combine(env.ContentRootPath, "App_Data"));
+        Path.GetFullPath(config[config.SettingKey("DataDir")] is { Length: > 0 } root ? root : Path.Combine(env.ContentRootPath, "App_Data"));
 
     /// <summary>
     /// The account database: <c>ConnectionStrings:DefaultConnection</c> when an administrator sets one, otherwise
