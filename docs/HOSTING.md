@@ -35,22 +35,38 @@ Check `/healthz` (answers `ok`) for monitoring.
 
 ## Forgotten password
 
-The server sends no email, and no page lets anyone ask for a reset. A reset link is made only by the
-command below, so whoever can run commands on the server or read its data folder can reset any account. Keep both
-private. Run the command where the server runs:
+The server sends no email, and no page lets anyone ask for a reset. Only the command below makes a reset link.
+Anyone who can run commands on the server, or read its data folder, can reset any account. Keep both private.
 
-- With Docker: `docker exec queueify dotnet Queueify.Web.dll reset-password <email>`
-- Outside Docker: as the same OS user, in the folder the server runs from, with the same settings and folder
-  (`Queueify__DataDir`) as the server: `dotnet Queueify.Web.dll reset-password <email>`
+1. Run the command on the server. Replace `<email>` with the email of the account.
+   - With Docker: `docker exec queueify dotnet Queueify.Web.dll reset-password <email>`
+   - Without Docker: use the same operating system user as the server, go to the folder that holds
+     `Queueify.Web.dll`, and give the command the same settings as the server.
+     Linux: `Queueify__DataDir=<data folder> dotnet Queueify.Web.dll reset-password <email>`
+     Windows (PowerShell): first `$env:Queueify__DataDir = "<data folder>"`, then
+     `dotnet Queueify.Web.dll reset-password <email>`
+2. The command shows the data folder it used, then a link. Check that the folder is the server's data folder.
+3. Open the link, type the email and choose a new password. The link works once, for one day.
 
-The command first prints the data folder it used. Check that it is the server's. Then it prints a link. The server
-can keep running. The link works once, and only for a day. Open it, type the email and choose a new password. A
-mistyped email on that page gives the same "link not valid" message as a used or expired link. The link prints the
-server's address only when `Queueify__PublicBaseUrl` is set; otherwise put the address in front of it. Afterwards:
+The server can keep running. The command also unlocks an account that was locked after too many wrong passwords.
+
+The link starts with the server's address only if `Queueify__PublicBaseUrl` is an `https` address (or `http` on
+`localhost`). If it does not, type the server's address in front of it.
+
+If something goes wrong:
+
+- "No server data in ...": the command looked in the wrong folder. Check `Queueify__DataDir`.
+- "No account for ...": check the email, and check `Queueify__DataDir`.
+- "Could not use the server data in ...": read the reason at the end of the line. Often the command ran as a
+  different user than the server.
+- The page says "This link doesn’t work for that address": check the email you typed. If it is correct, run the
+  command again to get a new link.
+
+After the reset:
 
 - other browsers are signed out within 30 minutes;
-- PCs that sync with the server stop syncing at once and must be connected again;
-- two-factor stays on, so the authenticator code or a recovery code is still needed;
+- PCs that sync with the server stop syncing at once, and you must connect them again;
+- two-factor sign-in stays on, so you still need the authenticator code or a recovery code;
 - passkeys keep working.
 
 The link gives access to the account. Don't share it.
