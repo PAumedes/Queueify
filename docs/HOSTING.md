@@ -33,6 +33,26 @@ ASP.NET Core reads `Section__Key` from the environment (or `appsettings.Producti
 The first account: register it yourself before exposing the site, because whoever registers first owns it.
 Check `/healthz` (answers `ok`) for monitoring.
 
+## Forgotten password
+
+The server sends no email. Whoever runs the server can reset any password with one command, and so can whoever
+can run commands on the server or read its data folder: keep both private. Run the command where the server runs:
+
+- With Docker: `docker exec queueify dotnet Queueify.Web.dll reset-password <email>`
+- Outside Docker: as the same OS user, in the folder the server runs from, with the same settings and folder
+  (`Queueify__DataDir`) as the server: `dotnet Queueify.Web.dll reset-password <email>`
+
+The server can keep running. The command prints a link. It works once, and only for a day. Open it, type the
+email and choose a new password. The link prints the server's address only when `Queueify__PublicBaseUrl` is set;
+otherwise put the address in front of it. Afterwards:
+
+- other browsers are signed out;
+- PCs that sync with the server must be connected again;
+- two-factor stays on, so the authenticator code or a recovery code is still needed;
+- passkeys keep working.
+
+The link gives access to the account. Don't share it.
+
 ## Docker (any host with Docker)
 
 ```sh
