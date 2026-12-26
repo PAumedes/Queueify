@@ -7,7 +7,7 @@
     xmlns:models="using:Queueify.Models"
     xmlns:services="using:Queueify.Services"
     xmlns:controls="using:Queueify.Controls"
-    Title="Queueify">
+    Title="Batea">
 
     <Window.SystemBackdrop>
         <MicaBackdrop />
@@ -289,7 +289,7 @@
         <Grid x:Name="AppTitleBar" Padding="16,0">
             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                 <Image Source="ms-appx:///Assets/Queueify.svg" Width="20" Height="20" />
-                <TextBlock Text="Queueify" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Text="Batea" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" VerticalAlignment="Center" />
             </StackPanel>
         </Grid>
 
@@ -665,6 +665,7 @@
                                         <!-- Updates: the offer, the download, and anything that went wrong, here and nowhere else -->
                                         <InfoBar x:Name="UpdateBar" Margin="0,4" AutomationProperties.AutomationId="UpdateBar" />
                                         <TextBlock x:Name="AboutTagline" TextWrapping="Wrap" />
+                                        <TextBlock Text="{l:Tr Key=about.renamed}" TextWrapping="Wrap" />
                                         <ItemsControl x:Name="AboutCredits" Margin="0,6,0,0">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="x:String">

@@ -42,7 +42,7 @@ public sealed class ServerSync(HttpClient http, int maxBatch = ServerSync.MaxBat
     public static HttpClient CreateClient()
     {
         var http = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5) }) { Timeout = TimeSpan.FromSeconds(30) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("Queueify/" + AppInfo.Version);
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("Batea/" + AppInfo.Version);
         return http;
     }
 

@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 namespace Queueify.Launcher;
 
 /// <summary>
-/// The first thing on screen: Queueify's icon and name with a line of status, in a small window of its own,
+/// The first thing on screen: the app's icon and name with a line of status, in a small window of its own,
 /// while the starter unpacks the app and until the app's window opens. Plain Win32 on a thread of its own,
 /// so the starter stays small and keeps working underneath. Light or dark like Windows' apps.
 /// </summary>
@@ -150,7 +150,7 @@ internal sealed unsafe partial class LoadingScreen : IDisposable
         var old = SelectObject(dc, title);
         SetTextColor(dc, primary);
         var titleRect = new RECT { left = textLeft, top = iconTop - S(2), right = client.right - S(Margin), bottom = iconTop + S(40) };
-        DrawTextW(dc, "Queueify", -1, &titleRect, DT_SINGLELINE | DT_NOPREFIX);
+        DrawTextW(dc, "Batea", -1, &titleRect, DT_SINGLELINE | DT_NOPREFIX);
         SelectObject(dc, status);
         SetTextColor(dc, secondary);
         var statusRect = new RECT { left = textLeft, top = iconTop + S(40), right = client.right - S(Margin), bottom = client.bottom };

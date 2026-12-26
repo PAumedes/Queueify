@@ -1,7 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Each Queueify queue lives under a long random key that only your PCs know.
+    // Each Batea queue lives under a long random key that only your PCs know.
     // A queue holds exactly two kinds of documents: albums and the shared settings.
     // Nothing else can be read or written, and fields are limited in name and size.
 

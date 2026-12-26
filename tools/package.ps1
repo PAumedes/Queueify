@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
     Builds the portable app: dist\Queueify\Queueify.exe, one file (the starter with the app appended,
-    ADR-0008), and a copy named dist\Queueify-<version>-win-x64.exe for the release. Used by CI and the
+    ADR-0008), and a copy named dist\Batea-<version>-win-x64.exe for the release. Used by CI and the
     release workflow; works the same on a dev PC with Visual Studio's C++ build tools.
 #>
 $ErrorActionPreference = 'Stop'
@@ -43,10 +43,10 @@ $exe = Get-Item "$out\Queueify.exe"
 $mb = [math]::Round($exe.Length / 1MB, 1)
 if ($mb -gt $maxMB) { throw "Queueify.exe is $mb MB, over the $maxMB MB budget. See ADR-0008." }
 
-$download = "dist\Queueify-$version-win-x64.exe"
+$download = "dist\Batea-$version-win-x64.exe"
 Copy-Item $exe.FullName $download
 
-# Smoke test of the file users download, under its own name (a browser may also call it "Queueify (1).exe"),
+# Smoke test of the file users download, under its own name (a browser may also call it "Batea (1).exe"),
 # from an empty folder with a scratch local app data (never the build machine's): the starter unpacks the
 # app there and exits, and the app must show its window without a crash log, with its data in local app
 # data and nothing next to the exe.
@@ -81,9 +81,9 @@ New-Item -ItemType Directory "$smoke\app", "$smoke\local" | Out-Null
 $realLocal = $env:LOCALAPPDATA
 $app = $null
 try {
-    Copy-Item $download "$smoke\app\Queueify (1).exe"
+    Copy-Item $download "$smoke\app\Batea (1).exe"
     $env:LOCALAPPDATA = "$smoke\local"
-    $starter = Start-Process "$smoke\app\Queueify (1).exe" -PassThru
+    $starter = Start-Process "$smoke\app\Batea (1).exe" -PassThru
     $cache = "$smoke\local\Queueify\app\"
     # Up means a window: a crash before .NET starts writes no crash log and may linger in error reporting.
     # A first start unpacks for a few seconds behind the starter's loading screen.
@@ -108,7 +108,7 @@ try {
     }
     # A taskbar pin must start the downloaded exe, not the unpacked copy the next version removes.
     $relaunch = [QueueifySmoke.Window]::RelaunchCommand($app.MainWindowHandle)
-    if ($relaunch -ne "`"$smoke\app\Queueify (1).exe`"") { throw "A taskbar pin would start '$relaunch' instead of the downloaded exe." }
+    if ($relaunch -ne "`"$smoke\app\Batea (1).exe`"") { throw "A taskbar pin would start '$relaunch' instead of the downloaded exe." }
 }
 finally {
     if ($app) { $app.Kill(); $app.WaitForExit(10000) | Out-Null }

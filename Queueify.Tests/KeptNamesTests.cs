@@ -26,6 +26,17 @@ public class KeptNamesTests
     public void The_old_name_stays_where_installed_copies_look_for_it(string file, string text) =>
         Assert.Contains(text, File.ReadAllText(Path.Combine(RepoRoot(), file)));
 
+    // What Explorer and Task Manager show, on the download and on the app it unpacks.
+    [Theory]
+    [InlineData("Queueify/Queueify.csproj")]
+    [InlineData("Queueify.Launcher/Queueify.Launcher.csproj")]
+    public void Both_exes_call_themselves_Batea(string project)
+    {
+        var text = File.ReadAllText(Path.Combine(RepoRoot(), project));
+        foreach (var property in new[] { "Product", "AssemblyTitle", "Company" })
+            Assert.Contains($"<{property}>Batea</{property}>", text);
+    }
+
     [Fact]
     public void The_queue_and_settings_keep_their_file_names()
     {

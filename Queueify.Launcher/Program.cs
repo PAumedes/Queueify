@@ -19,6 +19,7 @@ internal static partial class Program
         try
         {
             var self = Environment.ProcessPath ?? throw new InvalidOperationException("No path for this exe.");
+            // Folder, inner exe and variable keep the app's earlier name: data and installed versions are there.
             cache = Path.Combine(LocalAppData(), "Queueify", "app");
             string folder;
             using (var exe = new FileStream(self, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
@@ -40,14 +41,14 @@ internal static partial class Program
             if (WaitForWindow(app) is { } exitCode && exitCode != 0)
             {
                 loading.Dispose();
-                MessageBox(0, StarterMessage.ClosedWhileStarting(exitCode, spanish), "Queueify", MB_ICONWARNING | OnTop);
+                MessageBox(0, StarterMessage.ClosedWhileStarting(exitCode, spanish), "Batea", MB_ICONWARNING | OnTop);
                 return 1;
             }
         }
         catch (Exception ex)
         {
             loading?.Dispose();
-            MessageBox(0, StarterMessage.For(ex, spanish), "Queueify", MB_ICONERROR | OnTop);
+            MessageBox(0, StarterMessage.For(ex, spanish), "Batea", MB_ICONERROR | OnTop);
             return 1;
         }
         loading.Dispose();
@@ -85,7 +86,7 @@ internal static partial class Program
 
     private const uint MB_ICONERROR = 0x10, MB_ICONWARNING = 0x30;
     /// <summary>MB_SETFOREGROUND | MB_TOPMOST: the loading screen that had the foreground is gone, and the message
-    /// mustn't open behind other windows (or, after an update, behind the old Queueify waiting for it).</summary>
+    /// mustn't open behind other windows (or, after an update, behind the old app waiting for it).</summary>
     private const uint OnTop = 0x10000 | 0x40000;
 
     // The starter has no culture data (InvariantGlobalization keeps it small), so it asks Windows directly.

@@ -134,7 +134,7 @@ public sealed partial class MainWindow : Window
     private static HttpClient CreateHttpClient()
     {
         var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("Queueify/1.0");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("Batea/1.0");
         return http;
     }
 

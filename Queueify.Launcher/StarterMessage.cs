@@ -4,13 +4,13 @@ namespace Queueify.Launcher;
 public static class StarterMessage
 {
     public static string For(Exception error, bool spanish) => error is BundleDamagedException
-        ? (spanish ? "Esta copia de Queueify está dañada o incompleta. Descargala de nuevo."
-                   : "This copy of Queueify is damaged or incomplete. Download it again.")
-        : (spanish ? "Queueify no pudo arrancar." : "Queueify couldn't start.") + "\n\n" + error.Message;
+        ? (spanish ? "Esta copia de Batea está dañada o incompleta. Descargala de nuevo."
+                   : "This copy of Batea is damaged or incomplete. Download it again.")
+        : (spanish ? "Batea no pudo arrancar." : "Batea couldn't start.") + "\n\n" + error.Message;
 
     /// <summary>The line under the name on the loading screen.</summary>
     public static string Loading(bool unpacking, bool spanish) => unpacking
-        ? (spanish ? "Preparando Queueify…" : "Getting Queueify ready…")
+        ? (spanish ? "Preparando Batea…" : "Getting Batea ready…")
         : (spanish ? "Abriendo…" : "Starting…");
 
     /// <summary>
@@ -21,6 +21,6 @@ public static class StarterMessage
 
     /// <summary>The app ended before showing its window: what to tell the user instead of nothing.</summary>
     public static string ClosedWhileStarting(int exitCode, bool spanish) => spanish
-        ? $"Queueify se cerró al arrancar (código {exitCode}). Si vuelve a pasar, crash.log en la carpeta de datos de Queueify dice por qué."
-        : $"Queueify closed while starting (code {exitCode}). If it keeps happening, crash.log in Queueify's data folder says why.";
+        ? $"Batea se cerró al arrancar (código {exitCode}). Si vuelve a pasar, crash.log en la carpeta de datos de Batea dice por qué."
+        : $"Batea closed while starting (code {exitCode}). If it keeps happening, crash.log in Batea's data folder says why.";
 }

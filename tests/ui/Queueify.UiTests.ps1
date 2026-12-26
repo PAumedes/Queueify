@@ -1,4 +1,4 @@
-﻿# UI tests for Queueify, driven through Windows UI Automation.
+﻿# UI tests for Batea, driven through Windows UI Automation.
 #
 #   powershell -ExecutionPolicy Bypass -File tests\ui\Queueify.UiTests.ps1 -Exe <path to Queueify.exe>
 #
@@ -233,9 +233,10 @@ if ($paneWasHidden -and $null -eq (Find 'Show the Add albums panel*' 'Button')) 
 Keys '{F1}'
 Check ((FindId 'PageTitle').Current.Name -eq 'Help') 'F1 opens Help'
 Check ($null -eq (Find 'Show the Add albums panel*' 'Button')) 'Help uses the full width: no rail'
-foreach ($section in 'Quick guide', 'Keyboard shortcuts', 'Troubleshooting', 'About Queueify') {
+foreach ($section in 'Quick guide', 'Keyboard shortcuts', 'Troubleshooting', 'About Batea') {
     Check ($null -ne (Wait-Find $section 'Text')) "help section: $section"
 }
+Check ($null -ne (Wait-Find '*Batea is the new name of Queueify*' 'Text')) 'Help says what the app used to be called'
 Check ($null -ne (Wait-Find 'Version 1.*' 'Text')) "about shows the version: $((Find 'Version*' 'Text').Current.Name)"
 Check ($null -ne (Wait-Find 'Replay the quick tour' 'Button')) 'help can replay the tour'
 
@@ -328,14 +329,14 @@ Check ($settingsFile.TidalClientId -eq 'test-client-id' -and $settingsFile.Tidal
 # ── Language: Español, applied by restarting from the button ──
 Start-App
 Select-Item (Find 'Settings*' 'ListItem')
-Check ($null -eq (Find 'Restart Queueify' 'Button')) 'no restart offered while the language is unchanged'
+Check ($null -eq (Find 'Restart Batea' 'Button')) 'no restart offered while the language is unchanged'
 $languageBox = FindId 'LanguageBox'
 # On screen first (focus scrolls to it): a dropdown below the window's edge doesn't open.
 $languageBox.SetFocus(); Start-Sleep -Milliseconds 500
 $languageBox.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
 Start-Sleep 1
 Select-Item (Wait-Find 'Español' 'ListItem')
-$restart = Wait-Find 'Restart Queueify' 'Button'
+$restart = Wait-Find 'Restart Batea' 'Button'
 Check ($null -ne $restart) 'choosing a language offers a restart'
 $oldId = $script:proc.Id
 Invoke $restart
@@ -344,7 +345,7 @@ for ($i = 0; $i -lt 40; $i++) {
     if ($next) { break }
     Start-Sleep -Milliseconds 500
 }
-Check ($null -ne $next -and (Get-Process -Id $oldId -ErrorAction SilentlyContinue) -eq $null) 'Queueify restarted itself'
+Check ($null -ne $next -and (Get-Process -Id $oldId -ErrorAction SilentlyContinue) -eq $null) 'Batea restarted itself'
 if ($next) {
     Start-Sleep 3
     $script:proc = $next | Select-Object -First 1

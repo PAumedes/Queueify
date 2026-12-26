@@ -24,6 +24,30 @@ public partial class LocTests
         }
     }
 
+    // What still says Queueify on purpose: names of files, folders, commands and code formats that didn't change.
+    [Fact]
+    public void TheAppIsCalledBateaInEveryText()
+    {
+        string[] literal = ["queueify:", "queueify-web", "queueify.db", @"%LOCALAPPDATA%\Queueify", "Queueify__DataDir", "Queueify.Web.dll"];
+        var old = Loc.English.Concat(Loc.Spanish)
+            .Where(pair => pair.Key != "about.renamed")
+            .Where(pair => literal.Aggregate(pair.Value, (text, name) => text.Replace(name, "")).Contains("queueify", StringComparison.OrdinalIgnoreCase))
+            .Select(pair => pair.Key);
+        Assert.Empty(old);
+        Assert.Equal("Batea", AppInfo.Name);
+    }
+
+    [Fact]
+    public void BothLanguagesSayThatBateaIsQueueify()
+    {
+        foreach (var table in new[] { Loc.English, Loc.Spanish })
+        {
+            var text = table.GetValueOrDefault("about.renamed", "");
+            Assert.Contains("Batea", text);
+            Assert.Contains("Queueify", text);
+        }
+    }
+
     [Fact]
     public void NoTranslation_IsEmpty()
     {

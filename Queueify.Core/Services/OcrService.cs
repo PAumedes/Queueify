@@ -179,7 +179,7 @@ public static partial class OcrService
         var capability = OcrLanguages.CapabilityName(tag);
         var log = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(logPath));
         return $$"""
-            $Host.UI.RawUI.WindowTitle = 'Queueify - text recognition'
+            $Host.UI.RawUI.WindowTitle = 'Batea - text recognition'
             $log = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{{log}}'))
             Write-Host 'Installing text recognition ({{tag}}) from Windows Update. This can take a minute...'
             try {

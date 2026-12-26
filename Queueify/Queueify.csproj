@@ -4,7 +4,12 @@
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
     <RootNamespace>Queueify</RootNamespace>
+    <!-- The file stays Queueify.exe: 1.5.2 and 1.5.3, after updating, wait for a window of a process of that
+         name. What Explorer and Task Manager show is below. -->
     <AssemblyName>Queueify</AssemblyName>
+    <Product>Batea</Product>
+    <AssemblyTitle>Batea</AssemblyTitle>
+    <Company>Batea</Company>
     <Platforms>x64</Platforms>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <UseWinUI>true</UseWinUI>
