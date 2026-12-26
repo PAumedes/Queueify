@@ -56,16 +56,17 @@ public sealed class BacklogItem : INotifyPropertyChanged
     public string PlayLabel => PlayService?.ToString() ?? Services.Loc.T("item.no_link");
     public string ArtistLine => Artist.Length > 0 ? Artist : Services.Loc.T("item.not_found");
 
-    public string Subtitle
+    public string Subtitle => SubtitleIn(null);
+
+    /// <summary><see cref="Subtitle"/> with its date in the reader's zone; null shows the time as it was stored.</summary>
+    public string SubtitleIn(TimeZoneInfo? zone)
     {
-        get
-        {
-            var parts = new List<string>();
-            if (Year is int y) parts.Add(y.ToString());
-            if (!string.IsNullOrWhiteSpace(Source)) parts.Add(Source!);
-            parts.Add(ListenedAt is DateTime l ? Services.Loc.F("item.listened_on", l) : Services.Loc.F("item.added_on", AddedAt));
-            return string.Join("  ·  ", parts);
-        }
+        DateTime Shown(DateTime d) => zone is null ? d : Services.LocalDates.In(d, zone);
+        var parts = new List<string>();
+        if (Year is int y) parts.Add(y.ToString());
+        if (!string.IsNullOrWhiteSpace(Source)) parts.Add(Source!);
+        parts.Add(ListenedAt is DateTime l ? Services.Loc.F("item.listened_on", Shown(l)) : Services.Loc.F("item.added_on", Shown(AddedAt)));
+        return string.Join("  ·  ", parts);
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

@@ -1,10 +1,11 @@
 namespace Queueify.Web.Services;
 
-/// <summary>Per-browser choices (language, theme) and the redirects around them; pure, so they are tested directly.</summary>
+/// <summary>Per-browser choices (language, theme, time zone) and the redirects around them; pure, so they are tested directly.</summary>
 public static class Prefs
 {
     public const string LanguageCookie = "qlang";
     public const string ThemeCookie = "qtheme";
+    public const string TimeZoneCookie = "qtz";   // written by queueify.js, not chosen by anyone
 
     /// <summary>The cookie if it names a translated language; otherwise Spanish when the browser asks for it first.</summary>
     public static string Language(string? cookie, string? acceptLanguage)

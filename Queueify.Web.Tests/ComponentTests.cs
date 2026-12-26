@@ -29,6 +29,7 @@ public abstract class WebComponentTests : BunitContext
         Services.AddScoped<AlbumSearch>();
         Services.AddScoped<UserQueue>();
         Services.AddScoped<Toasts>();
+        Services.AddScoped<BrowserZone>();
         Services.AddScoped<AntiforgeryStateProvider, NoAntiforgery>();
     }
 

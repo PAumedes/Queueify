@@ -8,9 +8,9 @@ COPY Queueify.Web/ Queueify.Web/
 RUN dotnet publish Queueify.Web/Queueify.Web.csproj -c Release -o /out
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS run
-# tesseract reads the photos; curl is only for the health check.
+# tesseract reads the photos; curl is only for the health check; tzdata knows the browsers' time zones.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng tesseract-ocr-spa curl \
+    && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng tesseract-ocr-spa curl tzdata \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir /data && chown 1654:1654 /data
 WORKDIR /app

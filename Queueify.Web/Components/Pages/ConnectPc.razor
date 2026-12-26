@@ -4,6 +4,7 @@
 @using Queueify.Web.Services
 @using Queueify.Web.Sync
 @inject PersonalAccessTokens Tokens
+@inject BrowserZone Zone
 @inject Reauthentication Reauth
 @inject AuthenticationStateProvider Auth
 @inject NavigationManager Navigation
@@ -67,8 +68,8 @@
                 <li class="q-row" style="grid-template-columns: minmax(0, 1fr) auto">
                     <div>
                         <div class="q-title">@token.Name</div>
-                        <div class="q-meta">@Loc.T("connect.created"): @token.CreatedAt.ToString("yyyy-MM-dd HH:mm") UTC</div>
-                        <div class="q-meta">@Loc.T("connect.last_used"): @(token.LastUsedAt is DateTime used ? used.ToString("yyyy-MM-dd HH:mm") + " UTC" : Loc.T("connect.never"))</div>
+                        <div class="q-meta">@Loc.T("connect.created"): @When(token.CreatedAt)</div>
+                        <div class="q-meta">@Loc.T("connect.last_used"): @(token.LastUsedAt is DateTime used ? When(used) : Loc.T("connect.never"))</div>
                     </div>
                     <div class="q-actions">
                         @if (token.RevokedAt != null)
@@ -99,6 +100,8 @@
         _userId = (await Auth.GetAuthenticationStateAsync()).User.UserId();
         await LoadAsync();
     }
+
+    private string When(DateTime utc) => Zone.Show(utc).ToString("yyyy-MM-dd HH:mm");
 
     private async Task LoadAsync() => _tokens = _userId == null ? [] : await Tokens.ListAsync(_userId);
 

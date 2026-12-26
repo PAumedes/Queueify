@@ -59,6 +59,12 @@
     if (d && e.relatedTarget && !d.contains(e.relatedTarget)) d.removeAttribute('open');
   });
 
+  // The server writes the dates, so it needs this browser's time zone; it gets it with the next request.
+  try {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (zone) document.cookie = 'qtz=' + encodeURIComponent(zone) + '; Path=/; Max-Age=31536000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+  } catch (_) { }
+
   window.queueify = {
     scrollTo: function (id) {
       const el = document.getElementById(id);

@@ -63,6 +63,7 @@ public static class QueueifyUi
         services.AddScoped<RegistrationGate>();
         services.AddScoped<Toasts>();
         services.AddScoped<LanguageState>();
+        services.AddScoped<BrowserZone>();
         services.AddScoped<CircuitHandler, LocCircuitHandler>();
 
         // No e-mail goes out from this server, so there is nothing for "confirm your account" to wait for.

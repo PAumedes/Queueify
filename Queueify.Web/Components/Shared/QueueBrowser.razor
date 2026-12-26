@@ -1,5 +1,6 @@
 @implements IDisposable
 @inject UserQueue Queue
+@inject BrowserZone Zone
 @inject Toasts Toasts
 @inject IJSRuntime JS
 
@@ -210,7 +211,7 @@ else
         _ => Loc.T("sort.oldest"),
     };
 
-    private string Subtitle(BacklogItem item) => item.Subtitle;
+    private string Subtitle(BacklogItem item) => item.SubtitleIn(Zone.Value);
 
     private string EmptyTitle => _typed.Length > 0 ? Loc.T("empty.filter.title") : Listened ? Loc.T("empty.listened.title") : Loc.T("empty.queue.title");
     private string EmptyText => _typed.Length > 0 ? Loc.T("empty.filter.text") : Listened ? Loc.T("empty.listened.text") : Loc.T("empty.queue.text");
