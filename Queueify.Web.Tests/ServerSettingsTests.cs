@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Queueify.Web.Services;
+using Queueify.Web.Tests.Sync;
 
 namespace Queueify.Web.Tests;
 
@@ -35,7 +36,8 @@ public sealed class ServerSettingsTests
     public void A_list_comes_wholly_from_one_name()
     {
         var config = Config(("Queueify:Proxy:KnownProxies:0", "10.0.0.1"), ("Queueify:Proxy:KnownProxies:1", "10.0.0.2"),
-            ("Batea:Proxy:KnownProxies:0", "10.0.0.9"), ("Queueify:Proxy:KnownNetworks:0", "10.1.0.0/16"));
+            ("Batea:Proxy:KnownProxies:0", "10.0.0.9"), ("Queueify:Proxy:KnownNetworks:0", "10.1.0.0/16"),
+            ("Batea:Proxy:KnownNetworks:0", ""));   // all empty: not set
 
         Assert.Equal(["10.0.0.9"], config.GetSection(config.SettingKey("Proxy:KnownProxies")).Get<string[]>());
         Assert.Equal(["10.1.0.0/16"], config.GetSection(config.SettingKey("Proxy:KnownNetworks")).Get<string[]>());

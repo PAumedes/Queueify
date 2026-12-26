@@ -6,6 +6,7 @@ using Queueify.Models;
 using Queueify.Web.Services;
 using Queueify.Web.Storage;
 using Queueify.Web.Sync;
+using Queueify.Web.Tests.Sync;
 
 namespace Queueify.Web.Tests;
 

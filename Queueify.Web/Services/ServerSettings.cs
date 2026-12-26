@@ -12,7 +12,8 @@ public static class ServerSettings
     public static string SettingKey(this IConfiguration config, string name)
     {
         var current = config.GetSection("Batea:" + name);
-        // Empty counts as not set: a compose file's ${VAR:-} gives that.
-        return string.IsNullOrEmpty(current.Value) && !current.GetChildren().Any() ? "Queueify:" + name : current.Path;
+        // Empty counts as not set, for a list too: a compose file's ${VAR:-} gives that.
+        return string.IsNullOrEmpty(current.Value) && current.GetChildren().All(item => string.IsNullOrEmpty(item.Value))
+            ? "Queueify:" + name : current.Path;
     }
 }
