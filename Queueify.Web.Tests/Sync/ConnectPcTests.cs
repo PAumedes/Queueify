@@ -84,6 +84,19 @@ public sealed class ConnectPcTests : BunitContext
     }
 
     [Fact]
+    public void Token_times_say_they_are_UTC_when_the_browsers_zone_is_unknown()
+    {
+        var page = Open("user-7");
+        page.Find("#token-name").Input("PC");
+        page.Find("#token-password").Change(Password);
+        page.Find("form").Submit();
+
+        using var scope = Services.CreateScope();
+        var created = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().PersonalAccessTokens.AsNoTracking().Single(t => t.UserId == "user-7").CreatedAt;
+        Assert.Contains(created.ToString("yyyy-MM-dd HH:mm") + " UTC", page.Markup);
+    }
+
+    [Fact]
     public void A_wrong_password_makes_no_token_and_says_so()
     {
         var page = Open("user-2");

@@ -101,7 +101,8 @@
         await LoadAsync();
     }
 
-    private string When(DateTime utc) => Zone.Show(utc).ToString("yyyy-MM-dd HH:mm");
+    // Without the browser's zone nobody can guess the server's, so the time stays in UTC and says so.
+    private string When(DateTime utc) => Zone.FromBrowser ? Zone.Show(utc).ToString("yyyy-MM-dd HH:mm") : utc.ToString("yyyy-MM-dd HH:mm") + " UTC";
 
     private async Task LoadAsync() => _tokens = _userId == null ? [] : await Tokens.ListAsync(_userId);
 

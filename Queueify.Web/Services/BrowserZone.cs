@@ -10,8 +10,16 @@ public sealed class BrowserZone
 {
     public TimeZoneInfo Value { get; private set; } = TimeZoneInfo.Local;
 
-    /// <summary>The name the browser sent, which is not to be trusted: see <see cref="LocalDates.Find"/>.</summary>
-    public void Use(string? name) => Value = LocalDates.Find(name) ?? TimeZoneInfo.Local;
+    /// <summary>False while <see cref="Value"/> is only the server's zone, for a page that has to say which it shows.</summary>
+    public bool FromBrowser { get; private set; }
+
+    /// <summary>The name the browser sent, which is not to be trusted: see <see cref="LocalDates.Find(string?)"/>.</summary>
+    public void Use(string? name)
+    {
+        var found = LocalDates.Find(name);
+        FromBrowser = found is not null;
+        Value = found ?? TimeZoneInfo.Local;
+    }
 
     public DateTime Show(DateTime instant) => LocalDates.In(instant, Value);
 }
