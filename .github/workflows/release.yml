@@ -186,6 +186,6 @@ jobs:
           [[ $TAG == *-* ]] && prerelease=(--prerelease)
           gh release create "$TAG" release/dist/*.exe \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Queueify $TAG" \
+            --title "Batea $TAG" \
             --notes-file release/notes/release-notes.md \
             "${at[@]}" "${prerelease[@]}"
