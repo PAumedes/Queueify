@@ -28,8 +28,8 @@ Batea was called Queueify until version 1.5.3.
 
 **Coming from Queueify?** Your queue, settings and sync codes stay as they are: the data folder keeps its old
 name, `%LOCALAPPDATA%\Queueify`. Versions 1.5.2 and 1.5.3 update to Batea from inside the app. Versions 1.5.1 and
-older: download `Batea-<version>-win-x64.exe` by hand, use it in place of the old exe and delete the old one.
-If the old exe was pinned to the taskbar, pin the new one.
+older: close the app, download `Batea-<version>-win-x64.exe`, put it in the same folder as the old exe and delete
+the old one. If the old exe was pinned to the taskbar, unpin it and pin the new one.
 
 Windows 10 (version 2004 or later) or Windows 11, 64-bit. Nothing else to install. Windows SmartScreen may
 warn the first time because the app isn't signed: *More info → Run anyway*. The first start of each
@@ -38,14 +38,11 @@ and runs it from there. The copy of the previous version is removed by itself.
 
 **Updates**: when a new version is out, a dot appears on Help, and Help → About offers it. *Update and restart*
 downloads it, checks it against the release and puts it in place of your exe, under the same name. Help →
-About → *Check for updates* asks right away; *Skip this version* stops one version from being offered at start; Settings → Updates turns off the check at start. (From 1.3.0 or
-earlier, download 1.4.0 by hand once.)
+About → *Check for updates* asks right away; *Skip this version* stops one version from being offered at start;
+Settings → Updates turns off the check at start.
 
 Your queue, keys and layout live in `%LOCALAPPDATA%\Queueify` (Help → *Open data folder*). To move to a new
-version by hand, replace the exe. An update keeps the name of your exe. You can rename it: the queue, the
-portable `Data` folder and updates don't depend on the name. A taskbar pin does: it starts the exe you
-downloaded by its path, so pin again after renaming. Pinned to the taskbar, Batea starts that exe rather than
-its unpacked copy.
+version by hand, replace the exe. You can rename the exe; only a taskbar pin depends on the name, so pin it again.
 
 **Portable mode**: if there's a `Data` folder next to the exe that is empty or has Batea's files in it,
 Batea keeps everything there instead, so a copy on a USB stick carries its queue along. To switch an

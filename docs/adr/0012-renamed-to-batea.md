@@ -27,10 +27,11 @@ also keep their names: changing them is a large change without a benefit to user
 
 - Users see the new name in the app, the window title, the download and the web pages. Their queue, settings,
   sync codes and browser sessions are not touched.
-- A user who downloads the new exe keeps its file name on updates. Renaming it is possible, but a taskbar pin
-  must be made again.
-- Installed copies 1.5.2 and 1.5.3 update to the new name from inside the app, and only if the repository is
-  renamed to `PAumedes/Batea` before the release is published. Copies of 1.5.1 and older need a manual download.
+- A user who updates from inside the app keeps the old exe file name. They can rename it, but then must pin it
+  to the taskbar again.
+- Installed copies 1.5.2 and 1.5.3 update to the new name from inside the app. Versions 1.6.0 and later take
+  releases only from `PAumedes/Batea`, so the repository had to be renamed first. Copies of 1.5.1 and older need a
+  manual download.
 - The old names stay in the code and in the docs for a long time. New contributors will see both names; the
   architecture document says which is which.
 - A server keeps its data where it was. A new data folder or volume starts an empty server, so the upgrade

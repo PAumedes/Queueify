@@ -19,9 +19,10 @@ and the settings that matter for every one of them. Design background: [ADR-0010
 
 ASP.NET Core reads `Section__Key` from the environment (or `appsettings.Production.json`).
 
-The names are `Batea__Key`. The old `Queueify__Key` names still work, so an existing server needs no change:
+The server's own settings start with `Batea__`. The old `Queueify__` names still work, so an existing server
+needs no change:
 
-- `Batea__` wins if both names are set, in whatever source each one is set (environment or file).
+- If both names are set, `Batea__` wins, even if it is in a file and `Queueify__` is an environment variable.
 - An empty value counts as not set. So does a list whose items are all empty.
 - A list comes wholly from one name: do not mix `Batea__Proxy__KnownProxies__0` with `Queueify__Proxy__KnownProxies__1`.
 - The Docker image sets `Queueify__DataDir=/data` and keeps it, so the data stays in `/data` after the rename.
@@ -80,6 +81,11 @@ The link gives access to the account. Don't share it.
 
 ## Docker (any host with Docker)
 
+**Already running Queueify?** Do not use these commands: follow
+[Upgrading a server from Queueify](#upgrading-a-server-from-queueify).
+
+New install:
+
 ```sh
 docker build --pull -t batea-web .
 docker run -d --name batea --restart unless-stopped -p 127.0.0.1:8080:8080 -v batea-data:/data \
@@ -90,13 +96,16 @@ docker run -d --name batea --restart unless-stopped -p 127.0.0.1:8080:8080 -v ba
 The image runs as a non-root user, keeps everything in the `/data` volume, includes tesseract with Spanish and
 English, and has a `HEALTHCHECK` on `/healthz`. Put a reverse proxy (Caddy, nginx, Traefik) in front for TLS
 and set `KnownProxies` to the address the proxy connects from (check the container network; `172.17.0.1` is the
-usual bridge gateway when the proxy runs on the host). Back up with `docker run --rm -v batea-data:/data -v "$PWD":/b busybox tar czf /b/batea.tgz /data`
-after stopping the container. (The Dockerfile has not been built in the repository's CI; build it once before relying on it.)
+usual bridge gateway when the proxy runs on the host). Back up with
+`docker run --rm -v batea-data:/data -v "$PWD":/b busybox tar czf /b/batea.tgz /data`
+after stopping the container. On a server upgraded from Queueify, write your old volume name (`queueify-data` in
+the earlier guide) instead of `batea-data`. (The Dockerfile has not been built in the repository's CI; build it
+once before relying on it.)
 
 Always build with `--pull`, also when you rebuild: otherwise Docker can reuse a cached .NET base image that lacks
-security fixes. To update, run these, then the `docker run` command above again. The data stays in the volume
-the container was started with: `batea-data` here. A server upgraded from Queueify keeps its old volume (see
-[Upgrading a server from Queueify](#upgrading-a-server-from-queueify)).
+security fixes. To update, run these, then your own `docker run` command again, with the same `-v`. On a server
+upgraded from Queueify, that is the command from
+[Upgrading a server from Queueify](#upgrading-a-server-from-queueify), not the one above.
 
 ```sh
 git pull
@@ -111,23 +120,29 @@ where it was: in the same Docker volume (`queueify-data` in the examples of the 
 **Start the new container with that same volume or folder.** A new volume name, like `batea-data`, starts an
 empty server: no accounts, and the first visitor becomes its owner.
 
-With Docker:
+With Docker, first rebuild the image and remove the old container:
 
 ```sh
 git pull
 docker build --pull -t batea-web .
 docker stop queueify && docker rm queueify
+```
+
+Then run your old `docker run` command again. Change `--name queueify` to `--name batea`, and the image at the end
+from `queueify-web` to `batea-web`. Change nothing else: keep the same `-v`. With the values of the earlier guide,
+it is:
+
+```sh
 docker run -d --name batea --restart unless-stopped -p 127.0.0.1:8080:8080 -v queueify-data:/data \
   -e Queueify__PublicBaseUrl=https://queue.example.org -e "AllowedHosts=queue.example.org;localhost" \
   -e Queueify__Proxy__KnownProxies__0=172.17.0.1 batea-web
 ```
 
-Use the same `-e` settings and the same `-v` as your old run command. The old `Queueify__` names are fine to keep.
-The container name is free to change: this guide uses `batea` in the `docker exec` commands, so use the name you
-choose there. If you keep `--name queueify`, use `queueify` in `docker exec`.
+If your container had another name, use that name in `docker stop` and `docker rm`. The `docker exec` commands
+of this guide use the container name `batea`; use your own name there.
 
-Without Docker: the data folder does not change. Keep your `Queueify__DataDir` setting (or `Batea__DataDir`), publish
-the new version over the old one, and restart the service.
+Without Docker: stop the service, run `git pull` and `dotnet publish Queueify.Web -c Release -o <the same folder as
+before>`, then start the service. Do not change the data folder or its setting.
 
 ## At home, behind a Cloudflare Tunnel
 

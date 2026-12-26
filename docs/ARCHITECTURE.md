@@ -95,7 +95,7 @@ Its sync code lives in `Queueify.Web\Sync\` and is wired by `AddQueueifySync` / 
 
 | Part | Responsibility |
 | --- | --- |
-| `UserStores` | One folder per user under `Batea:DataDir` (default `./data`): `queueify.db` (a `BacklogStore` file), `settings.json` and `secrets.dat`. The Spotify and Tidal secrets are encrypted with Data Protection (bound to the user) into `secrets.dat` and never written to `settings.json`. The Data Protection keys are in `DataDir\keys`. |
+| `UserStores` | One folder per user under `Batea:DataDir` (default `App_Data` beside the app): `queueify.db` (a `BacklogStore` file), `settings.json` and `secrets.dat`. The Spotify and Tidal secrets are encrypted with Data Protection (bound to the user) into `secrets.dat` and never written to `settings.json`. The Data Protection keys are in `DataDir\keys`. |
 | `PersonalAccessTokens` | Tokens `qw_` + 32 random bytes in base64url, shown once. Only the SHA-256 hash, name, created, last-used and revoked time are stored (Identity database, table `PersonalAccessTokens`). At most 20 live tokens per user. |
 | `TokenAuthenticationHandler` | The `QueueifyToken` scheme: `Authorization: Bearer`. A missing, bad or revoked token is 401 with an empty body; the cookie is not accepted on `/api/sync`. It also counts every attempt against a per-address limit (`Batea:Sync:RequestsPerMinute`, 120), so guessing is throttled (429). |
 | `SyncEngine` | `POST /api/sync`: one SQLite transaction per request, one request at a time per user. |
@@ -151,6 +151,7 @@ installed copies depend on them:
   tokens `qw_…`, the `QueueifyToken` scheme, and the `qlang`, `qtheme` and `qtz` cookies.
 - **Installed copies**: 1.5.2 and 1.5.3 look for a process called `Queueify` after an update, so the app's exe is
   still `Queueify.exe` (`AssemblyName`), and `QUEUEIFY_EXE` and the other `QUEUEIFY_*` variables are unchanged.
+  The taskbar app ID `PAumedes.Queueify` is unchanged, so old pins keep working.
 - **Code**: project folders, namespaces, class and file names (`Queueify\`, `Queueify.Core`, `Queueify.slnx`,
   `dist\Queueify\`, `Queueify.Web.dll`). Renaming them is a large change that gives users nothing.
 

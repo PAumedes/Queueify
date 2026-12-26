@@ -78,6 +78,7 @@ folder, keeps its data in local app data (default mode), and a taskbar pin would
 `Directory.Build.props` holds the settings every project shares (nullable, implicit usings) and, when `CI=true`
 (GitHub sets it), turns nullable warnings and NuGet audit findings (known vulnerable packages) into errors; set
 `CI=true` locally to see what CI will see. `Directory.Packages.props` holds every package version (central package
-management): projects reference packages without a `Version`. The app version stays in the `Queueify\Queueify.csproj`, `Queueify.Core` and `Queueify.Launcher` project files;
-`tools\package.ps1` and `release.yml` read it from `Queueify\Queueify.csproj`. CI also publishes
-`Queueify.Web` as a smoke step, because the tests do not notice a publish that no longer works.
+management): projects reference packages without a `Version`. The app version stays in three project files
+(`Queueify\Queueify.csproj`, `Queueify.Core` and `Queueify.Launcher`); `tools\package.ps1` and `release.yml` read it
+from `Queueify\Queueify.csproj`. CI also publishes `Queueify.Web` as a smoke step, because the tests do not notice a
+publish that no longer works.
