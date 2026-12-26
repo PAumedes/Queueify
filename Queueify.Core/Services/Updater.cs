@@ -11,27 +11,21 @@ public sealed record AppRelease(string Version, Uri Download, string Sha256, Uri
 /// <summary>An update check or download that failed, with a message for the user.</summary>
 public sealed class UpdateException(string message, Exception? inner = null) : Exception(message, inner);
 
-/// <summary>
-/// Where the latest release is described, and where its download may come from:
-/// <paramref name="NextDownloadPrefix"/> is the same repository once it has the project's next name.
-/// </summary>
-public sealed record UpdateSource(Uri Latest, string DownloadPrefix, string? NextDownloadPrefix = null)
+/// <summary>Where the latest release is described, and where its download may come from.</summary>
+public sealed record UpdateSource(Uri Latest, string DownloadPrefix)
 {
     public static UpdateSource GitHub { get; } = new(
-        new Uri("https://api.github.com/repos/PAumedes/Queueify/releases/latest"),
-        "https://github.com/PAumedes/Queueify/releases/download/",
+        new Uri("https://api.github.com/repos/PAumedes/Batea/releases/latest"),
         "https://github.com/PAumedes/Batea/releases/download/");
 
     /// <summary>Whether a download, already read as an address, is one of the project's own releases.</summary>
-    public bool Allows(Uri download) =>
-        download.AbsoluteUri.StartsWith(DownloadPrefix, StringComparison.Ordinal)
-        || NextDownloadPrefix is { } next && download.AbsoluteUri.StartsWith(next, StringComparison.Ordinal);
+    public bool Allows(Uri download) => download.AbsoluteUri.StartsWith(DownloadPrefix, StringComparison.Ordinal);
 
     /// <summary>The releases page, for when the app can't update itself.</summary>
-    public static Uri Releases { get; } = new("https://github.com/PAumedes/Queueify/releases/latest");
+    public static Uri Releases { get; } = new("https://github.com/PAumedes/Batea/releases/latest");
 
     /// <summary>Every version, for when the latest one doesn't work here.</summary>
-    public static Uri AllReleases { get; } = new("https://github.com/PAumedes/Queueify/releases");
+    public static Uri AllReleases { get; } = new("https://github.com/PAumedes/Batea/releases");
 
     /// <summary>
     /// GitHub, unless QUEUEIFY_UPDATE_SERVER names a server on this PC: the UI tests serve a release from
@@ -79,11 +73,10 @@ public sealed class Updater(HttpClient http, UpdateSource source, TimeSpan? stal
                 && Uri.TryCreate(html.GetString(), UriKind.Absolute, out var p) && p.Scheme == Uri.UriSchemeHttps
                 ? p : UpdateSource.Releases;
 
-            // Both names: the app is going to be called Batea, and this version must still find that release.
-            string[] exeNames = [$"Queueify-{version}-win-x64.exe", $"Batea-{version}-win-x64.exe"];
+            var exeName = $"Batea-{version}-win-x64.exe";
             foreach (var asset in assets.EnumerateArray())
             {
-                if (asset.ValueKind != JsonValueKind.Object || !exeNames.Contains(Text(asset, "name"))) continue;
+                if (asset.ValueKind != JsonValueKind.Object || Text(asset, "name") != exeName) continue;
                 var url = Text(asset, "browser_download_url");
                 var digest = Text(asset, "digest");
                 // Checked once read as an address, after "..", "%2e" and "\" are resolved.

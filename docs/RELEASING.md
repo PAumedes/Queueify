@@ -4,7 +4,7 @@ Decision: [ADR-0006](adr/0006-release-from-conventional-commits.md).
 
 ## What a release is
 
-A tag `vX.Y.Z` on `main`, and a GitHub release with `Queueify-X.Y.Z-win-x64.exe` and the notes from
+A tag `vX.Y.Z` on `main`, and a GitHub release with `Batea-X.Y.Z-win-x64.exe` and the notes from
 `CHANGELOG.md`. `.github/workflows/release.yml` makes both. It runs when a change to `CHANGELOG.md` reaches
 `main`, or when a tag is pushed by hand. It tests and builds the exe (`tools\package.ps1`), and only then
 publishes the release, creating the tag too if it doesn't exist yet. Tags with a suffix (`v1.2.0-rc.1`) become
@@ -75,22 +75,24 @@ If `tools/firestore.rules` changed, add the same notice.
 
 ## What installed copies expect
 
-The app updates itself from the latest release ([ADR-0009](adr/0009-update-from-github-releases.md)): it
-looks for the asset `Queueify-X.Y.Z-win-x64.exe` in `https://github.com/PAumedes/Queueify/releases/download/`
+The app updates itself from the latest release ([ADR-0009](adr/0009-update-from-github-releases.md)). This version
+(1.6.0 and later) looks for the asset `Batea-X.Y.Z-win-x64.exe` in `https://github.com/PAumedes/Batea/releases/download/`
 and its SHA-256 digest. Never rename the asset or publish it elsewhere; pre-releases are never offered.
 
-The project's next name is Batea. Versions after 1.5.1 also accept `Batea-X.Y.Z-win-x64.exe` from
-`https://github.com/PAumedes/Batea/releases/download/`. First publish at least one version after 1.5.1 from
-this repository under the `Queueify-` name, so installed copies learn the new names. Rename the repository or
-the asset only afterwards: copies still on 1.5.1 or earlier can't follow, and have to download the renamed
-version by hand. The repository must be named exactly `Batea`, with the same capitals, because the updater
-compares the address exactly. Renamed versions keep the process name `Queueify.exe` (`AssemblyName` in
-`Queueify\Queueify.csproj`, also written in `Queueify.Launcher\Program.cs`) for as long as older copies may
-update to them. The version that updates to one waits for a window of a process with that name
-(`NewQueueifyWindow` in `Queueify\MainWindow.Updates.cs`, called from `RestartAppAsync` in
-`Queueify\MainWindow.Photo.cs`). Under another name it waits up to a minute beside the new copy. Never create
-another repository called Queueify: GitHub would stop redirecting the old address, which every installed
-version asks.
+Copies of 1.5.2 and 1.5.3 still ask `https://api.github.com/repos/PAumedes/Queueify/releases/latest`. GitHub
+redirects that address to the `PAumedes/Batea` repository once it is renamed, and those versions accept both the
+`Queueify-` and the `Batea-` asset, from either repository. Copies of 1.5.1 and older accept only the `Queueify-`
+asset and cannot follow: they have to download the new exe by hand.
+
+The repository must stay named exactly `PAumedes/Batea` (same capitals, the updater compares the address exactly).
+Rename it before publishing a release from it. Never create another repository called Queueify: GitHub would stop
+redirecting the old address, which 1.5.3 and older ask.
+
+Renamed versions keep the process name `Queueify.exe` (`AssemblyName` in `Queueify\Queueify.csproj`, also
+written in `Queueify.Launcher\Program.cs`) for as long as older copies may update to them. The version that
+updates to one waits for a window of a process with that name (`NewQueueifyWindow` in `Queueify\MainWindow.Updates.cs`,
+called from `RestartAppAsync` in `Queueify\MainWindow.Photo.cs`). Under another name it waits up to a minute beside
+the new copy.
 
 For **1.2.0**, the first release as a single exe, put this at the top of the published notes (`gh release edit v1.2.0 --notes-file ...`):
 > Coming from 1.1.0? Don't put the new exe in the old folder; it won't start there. Move what's inside your

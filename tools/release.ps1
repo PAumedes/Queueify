@@ -250,6 +250,6 @@ if (Invoke-Git tag --list "v$Version") { throw "Tag v$Version already exists." }
 foreach ($p in $Projects) { [IO.File]::WriteAllText($p, (Set-ProjectVersion -Project ([IO.File]::ReadAllText($p)) -Version $Version), $utf8) }
 Invoke-Git add CHANGELOG.md @Projects | Out-Null
 Invoke-Git commit -q -m "chore(release): v$Version" | Out-Null
-Invoke-Git tag -a "v$Version" -m "Queueify $Version" | Out-Null
+Invoke-Git tag -a "v$Version" -m "Batea $Version" | Out-Null
 "Tagged v$Version. Check it with: git show v$Version"
 "Then publish it with:  git push origin main v$Version"

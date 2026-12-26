@@ -1,6 +1,6 @@
 {
-  "name": "Queueify",
-  "short_name": "Queueify",
+  "name": "Batea",
+  "short_name": "Batea",
   "description": "Your listen-later queue of albums from magazines.",
   "id": "/",
   "start_url": "/add",

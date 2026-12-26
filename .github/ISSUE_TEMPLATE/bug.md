@@ -14,14 +14,14 @@ labels: bug
 
 ## Environment
 
-- Queueify version (Help → About):
+- Batea version (Help → About):
 - Windows version (`winver`):
 - App language (English / Español):
 - Sync on? (yes / no)
 
 ## Crash log
 
-If Queueify closed by itself, paste `crash.log` from the data folder (Help → *Open data folder*, or `%LOCALAPPDATA%\Queueify`). Remove anything private.
+If Batea closed by itself, paste `crash.log` from the data folder (Help → *Open data folder*, or `%LOCALAPPDATA%\Queueify`). Remove anything private.
 
 ```text
 

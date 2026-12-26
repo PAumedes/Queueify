@@ -5,7 +5,7 @@ namespace Queueify.Services;
 /// <summary>What the About section shows.</summary>
 public static class AppInfo
 {
-    public const string Name = "Queueify";
+    public const string Name = "Batea";
 
     public static string Tagline => Loc.T("about.tagline");
 

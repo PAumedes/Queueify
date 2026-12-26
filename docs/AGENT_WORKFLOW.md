@@ -1,6 +1,6 @@
 # Agent workflow: implementer and adversarial reviewers
 
-Queueify is built with Claude Code under the maintainer's supervision. The maintainer owns every merge;
+Batea is built with Claude Code under the maintainer's supervision. The maintainer owns every merge;
 agents propose changes and the maintainer accepts or rejects them.
 
 Agent definitions live in [`.claude/agents/`](../.claude/agents/) and procedures in

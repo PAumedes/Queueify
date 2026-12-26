@@ -1,6 +1,6 @@
 ---
 name: reviewer-security
-description: Adversarial security reviewer for Queueify - elevated scripts, untrusted JSON, secrets in settings and sync, Firestore rules, injection, clipboard and file handling. Read-only. Use when a change touches OcrService, CloudSync, catalogs, firestore.rules, settings or anything that runs a process.
+description: Adversarial security reviewer for Batea - elevated scripts, untrusted JSON, secrets in settings and sync, Firestore rules, injection, clipboard and file handling. Read-only. Use when a change touches OcrService, CloudSync, catalogs, firestore.rules, settings or anything that runs a process.
 tools: Read, Grep, Glob, Bash, PowerShell
 model: inherit
 ---

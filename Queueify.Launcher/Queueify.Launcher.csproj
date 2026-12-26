@@ -10,7 +10,9 @@
     <ApplicationIcon>..\Queueify\Assets\Queueify.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Version>1.5.3</Version>
-    <Product>Queueify</Product>
+    <Product>Batea</Product>
+    <AssemblyTitle>Batea</AssemblyTitle>
+    <Company>Batea</Company>
     <PublishAot>true</PublishAot>
     <OptimizationPreference>Size</OptimizationPreference>
     <InvariantGlobalization>true</InvariantGlobalization>

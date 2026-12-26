@@ -67,6 +67,8 @@ public sealed partial class WebAppTests : IDisposable
         var html = await Client(factory).GetStringAsync("/Account/Login", TestContext.Current.CancellationToken);
 
         Assert.Contains("q-btn", html);
+        Assert.Contains("- Batea</title>", html);
+        Assert.DoesNotContain(">Queueify<", html);
         Assert.DoesNotContain("btn-primary", html);
         Assert.DoesNotContain("form-control", html);
         Assert.DoesNotContain("bootstrap", html, StringComparison.OrdinalIgnoreCase);
@@ -83,6 +85,33 @@ public sealed partial class WebAppTests : IDisposable
 
         var home = await client.GetAsync("/", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, home.StatusCode);
+    }
+
+    [Fact]
+    public async Task Help_says_that_Batea_is_Queueify()
+    {
+        using var factory = Factory();
+        var client = Client(factory);
+        await RegisterAsync(client, "owner@example.com");
+
+        var html = await client.GetStringAsync("/help", TestContext.Current.CancellationToken);
+
+        var text = System.Net.WebUtility.HtmlDecode(html);
+        var renamed = text.IndexOf(Queueify.Services.Loc.English["webHelp.renamed"], StringComparison.Ordinal);
+        Assert.True(renamed > text.IndexOf(Queueify.Services.Loc.English["help.trouble"], StringComparison.Ordinal), "at the end of the page");
+    }
+
+    [Fact]
+    public async Task Authenticator_apps_list_the_account_under_Batea()
+    {
+        using var factory = Factory();
+        var client = Client(factory);
+        await RegisterAsync(client, "owner@example.com");
+
+        var html = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/Account/Manage/EnableAuthenticator", TestContext.Current.CancellationToken));
+
+        Assert.Contains("otpauth://totp/Batea:owner@example.com?", html);
+        Assert.Contains("&issuer=Batea&", html);
     }
 
     [Fact]
@@ -462,6 +491,12 @@ public sealed partial class WebAppTests : IDisposable
         var json = await manifest.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.Contains("\"display\": \"standalone\"", json);
         Assert.Contains("icon-512.png", json);
+        // Named Batea; id, start and scope as before, so an installed app stays the same app.
+        Assert.Contains("\"name\": \"Batea\"", json);
+        Assert.Contains("\"short_name\": \"Batea\"", json);
+        Assert.Contains("\"id\": \"/\"", json);
+        Assert.Contains("\"start_url\": \"/add\"", json);
+        Assert.Contains("\"scope\": \"/\"", json);
 
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/sw.js", TestContext.Current.CancellationToken)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/icons/icon-512.png", TestContext.Current.CancellationToken)).StatusCode);

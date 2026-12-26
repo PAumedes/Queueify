@@ -55,7 +55,7 @@ public sealed class DataEndpointTests : IClassFixture<WebApplicationFactory<Prog
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("attachment", response.Content.Headers.ContentDisposition!.DispositionType);
-        Assert.EndsWith(".json", response.Content.Headers.ContentDisposition.FileName!.Trim('"'));
+        Assert.Equal("batea.json", response.Content.Headers.ContentDisposition.FileName!.Trim('"'));
         Assert.Contains("no-store", response.Headers.CacheControl!.ToString());
         Assert.Contains("Clics modernos", text);
         Assert.DoesNotContain("Bob", text);
@@ -68,6 +68,7 @@ public sealed class DataEndpointTests : IClassFixture<WebApplicationFactory<Prog
 
         var response = await _factory.ClientFor("alice").GetAsync("/api/export.csv", Ct);
         var bytes = await response.Content.ReadAsByteArrayAsync(Ct);
+        Assert.Equal("batea.csv", response.Content.Headers.ContentDisposition!.FileName!.Trim('"'));
 
         Assert.StartsWith("text/csv", response.Content.Headers.ContentType!.ToString());
         Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }, bytes[..3]);   // BOM: Excel reads UTF-8 only with it

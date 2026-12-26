@@ -35,13 +35,13 @@ The UI tests run the download itself, in portable mode: they move the `Data` fol
 and restore it afterwards, even when they fail; the backup folder is only deleted once every file is back.
 They point `LOCALAPPDATA` at a scratch folder, so the app the starter unpacks never lands in the real one,
 and follow the app's own process from there. They pin the app to English so they work on any Windows
-language, and close only the copy of Queueify they started. The photo check puts the test photo on the
+language, and close only the copy of Batea they started. The photo check puts the test photo on the
 clipboard. Leave the mouse and keyboard alone while they run.
 
 ### UI tests on GitHub
 
 `.github/workflows/ui-tests.yml` builds the portable app and runs the three UI suites above, in that order, on a
-Windows runner. It runs on pull requests that change the app (`Queueify`, `Queueify.Core`, `Queueify.Launcher`),
+Windows runner. It runs on pull requests that change the app (`Queueify\`, `Queueify.Core`, `Queueify.Launcher`),
 the UI tests, the build and package scripts (`tools\package.ps1`, `tools\Pack`, `tools\firestore-emulator.ps1`),
 the Firestore rules (`tools\firestore.rules`), `Directory.Packages.props`, `Directory.Build.props`, `global.json`,
 `CHANGELOG.md` or the workflow itself. It also runs by hand from the Actions tab. It is not a required check.
@@ -69,7 +69,7 @@ folder, keeps its data in local app data (default mode), and a taskbar pin would
   decisions that would start something (an install) are pure functions tested on their own.
 - Texts asserted in English run under `Loc.Override("en")` when they contain numbers or dates, so the
   machine's regional format can't change them.
-- Web tests never touch real data or the source tree: every host (smoke test included) points `Queueify:DataDir` and the Identity database at a scratch
+- Web tests never touch real data or the source tree: every host (smoke test included) points `Batea:DataDir` and the Identity database at a scratch
   folder (`SyncFactory`, `ScratchHost`) and gives every test its own user, so tests share one server without seeing each other's data.
 - Could the test pass with a wrong implementation? Flip a comparison mentally; a test should fail.
 
@@ -78,6 +78,7 @@ folder, keeps its data in local app data (default mode), and a taskbar pin would
 `Directory.Build.props` holds the settings every project shares (nullable, implicit usings) and, when `CI=true`
 (GitHub sets it), turns nullable warnings and NuGet audit findings (known vulnerable packages) into errors; set
 `CI=true` locally to see what CI will see. `Directory.Packages.props` holds every package version (central package
-management): projects reference packages without a `Version`. The app version stays in the `Queueify`, `Queueify.Core` and `Queueify.Launcher` project files;
-`tools\package.ps1` and `release.yml` read it from `Queueify\Queueify.csproj`. CI also publishes
-`Queueify.Web` as a smoke step, because the tests do not notice a publish that no longer works.
+management): projects reference packages without a `Version`. The app version stays in three project files
+(`Queueify\Queueify.csproj`, `Queueify.Core` and `Queueify.Launcher`); `tools\package.ps1` and `release.yml` read it
+from `Queueify\Queueify.csproj`. CI also publishes `Queueify.Web` as a smoke step, because the tests do not notice a
+publish that no longer works.

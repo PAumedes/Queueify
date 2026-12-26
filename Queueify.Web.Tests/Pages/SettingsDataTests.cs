@@ -38,6 +38,8 @@ public sealed class SettingsDataTests : BunitContext
 
         Assert.Equal("/api/export.json", cut.Find("a.json").GetAttribute("href"));
         Assert.Equal("/api/export.csv", cut.Find("a.csv").GetAttribute("href"));
+        Assert.Equal("batea.json", cut.Find("a.json").GetAttribute("download"));
+        Assert.Equal("batea.csv", cut.Find("a.csv").GetAttribute("download"));
         Assert.NotNull(cut.Find("button.import").GetAttribute("disabled"));
     }
 

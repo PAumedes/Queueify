@@ -1,4 +1,4 @@
-# Queueify.Web: build from the repository root, `docker build -t queueify-web .`
+# Queueify.Web: build from the repository root, `docker build -t batea-web .`
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 # The bracket globs copy the shared build files when the repository has them.
@@ -17,6 +17,7 @@ WORKDIR /app
 COPY --from=build /out .
 
 # Everything the server keeps (accounts, queues, keys, models) lives in /data: mount a volume there and back it up whole.
+# The old setting name on purpose: a Batea__ default here would beat the Queueify__DataDir of an existing server.
 ENV Queueify__DataDir=/data \
     Ocr__TessdataPath=/usr/share/tesseract-ocr/5/tessdata \
     ASPNETCORE_HTTP_PORTS=8080

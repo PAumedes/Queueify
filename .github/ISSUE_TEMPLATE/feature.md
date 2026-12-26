@@ -1,6 +1,6 @@
 ---
 name: Feature
-about: An idea for Queueify
+about: An idea for Batea
 labels: enhancement
 ---
 

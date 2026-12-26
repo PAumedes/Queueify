@@ -3,6 +3,7 @@ using System.Text.Encodings.Web;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
+using Queueify.Web.Services;
 
 namespace Queueify.Web.Sync;
 
@@ -61,14 +62,13 @@ public sealed class TokenAuthenticationHandler(
     }
 }
 
-/// <summary>The endpoint's limits, read once from <c>Queueify:Sync</c>.</summary>
+/// <summary>The endpoint's limits, read once from <c>Batea:Sync</c>.</summary>
 public sealed class SyncLimits : IDisposable
 {
     public SyncLimits(IConfiguration configuration)
     {
-        var section = configuration.GetSection("Queueify:Sync");
-        MaxBodyBytes = Math.Max(1, section.GetValue("MaxBodyBytes", 4 * 1024 * 1024));
-        var perMinute = Math.Max(1, section.GetValue("RequestsPerMinute", 120));
+        MaxBodyBytes = Math.Max(1, configuration.GetValue(configuration.SettingKey("Sync:MaxBodyBytes"), 4 * 1024 * 1024));
+        var perMinute = Math.Max(1, configuration.GetValue(configuration.SettingKey("Sync:RequestsPerMinute"), 120));
         Limiter = PartitionedRateLimiter.Create<HttpContext, string>(c =>
             RateLimitPartition.GetFixedWindowLimiter(c.Connection.RemoteIpAddress?.ToString() ?? "", _ => new FixedWindowRateLimiterOptions
             {

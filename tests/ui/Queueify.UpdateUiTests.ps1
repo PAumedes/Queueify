@@ -1,4 +1,4 @@
-﻿# UI tests for updating Queueify from inside the app, driven through Windows UI Automation.
+﻿# UI tests for updating Batea from inside the app, driven through Windows UI Automation.
 #
 #   powershell -ExecutionPolicy Bypass -File tests\ui\Queueify.UpdateUiTests.ps1 -Exe <path to Queueify.exe>
 #
@@ -93,7 +93,7 @@ $env:QUEUEIFY_UPDATE_SERVER = $server
 $newExe = [System.IO.File]::ReadAllBytes($Exe)
 $sha256 = (Get-FileHash $Exe -Algorithm SHA256).Hash.ToLowerInvariant()
 function Offer([string]$version, [string]$digest) {
-    $name = "Queueify-$version-win-x64.exe"
+    $name = "Batea-$version-win-x64.exe"
     $json = @"
 { "tag_name": "v$version", "html_url": "${server}page", "draft": false, "prerelease": false,
   "assets": [ { "name": "$name", "digest": "sha256:$digest", "browser_download_url": "$server$name" } ] }
@@ -110,14 +110,14 @@ function Badge { Find 'Help, new version available' 'ListItem' }
 '{ "Language": "en", "TourSeen": true, "PaneVisible": true, "WindowBounds": [50, 50, 1100, 700] }' | Set-Content -Encoding UTF8 (Join-Path $env:LOCALAPPDATA 'Queueify\ui.json')
 Offer '99.0.0' ('0' * 64)
 Start-App
-Check ($null -ne $script:root) 'Queueify starts from the copy'
+Check ($null -ne $script:root) 'Batea starts from the copy'
 $badge = $null
 for ($i = 0; $i -lt 30 -and -not $badge; $i++) { Start-Sleep -Milliseconds 500; $badge = Badge }
 Check ($null -ne $badge) 'a newer release shows as a dot on Help'
-Check ($null -ne (Wait-Find '*new version is out: Queueify 99.0.0*') -and $null -ne (Wait-Find 'Show' 'Button')) 'and a short note at the bottom, with Show'
+Check ($null -ne (Wait-Find '*new version is out: Batea 99.0.0*') -and $null -ne (Wait-Find 'Show' 'Button')) 'and a short note at the bottom, with Show'
 Check ((Wait-Find 'Find an album' 'Edit').Current.HasKeyboardFocus) 'the keyboard stays in the search box'
 Open-Help
-Check ($null -ne (Wait-Find '*new version is out: Queueify 99.0.0*')) 'Help → About offers it'
+Check ($null -ne (Wait-Find '*new version is out: Batea 99.0.0*')) 'Help → About offers it'
 Check ($null -eq (Badge) -and $null -ne (Wait-Find 'Help' 'ListItem')) 'opening Help clears the dot'
 
 # ── A download that doesn't match the release is refused, the exe stays, and it can be tried again ──
@@ -135,7 +135,7 @@ Stop-App
 
 # ── A result that comes while the user is elsewhere still reaches them: the dot comes back, and a note ──
 Offer '99.0.0' ('0' * 64)
-$routes['/Queueify-99.0.0-win-x64.exe'].Delay = 3000
+$routes['/Batea-99.0.0-win-x64.exe'].Delay = 3000
 Start-App
 Open-Help
 Invoke (FindId 'InstallUpdateButton')
@@ -152,7 +152,7 @@ Stop-App
 #    restarts through it without a moment with no window ──
 Offer '99.0.0' $sha256
 # Slow to fail, so there's time to go back to adding albums meanwhile.
-$routes['/Queueify-99.0.0-win-x64.exe'] = @{ Status = '404 Not Found'; Delay = 3000; Type = 'text/plain'; Body = [byte[]]@() }
+$routes['/Batea-99.0.0-win-x64.exe'] = @{ Status = '404 Not Found'; Delay = 3000; Type = 'text/plain'; Body = [byte[]]@() }
 Start-App
 Open-Help
 Invoke (FindId 'InstallUpdateButton')
@@ -173,8 +173,8 @@ for ($i = 0; $i -lt 1200; $i++) {
     Start-Sleep -Milliseconds 100
 }
 Wait-App $before
-Check ($null -ne $script:root) 'Queueify restarts after updating'
-Check (-not $gap) 'a Queueify window is on screen the whole time'
+Check ($null -ne $script:root) 'Batea restarts after updating'
+Check (-not $gap) 'a Batea window is on screen the whole time'
 Check ((Get-FileHash $copy -Algorithm SHA256).Hash.ToLowerInvariant() -eq $sha256 -and (Get-Item $copy).LastWriteTimeUtc.Year -gt 2001) 'the downloaded exe is in place, under the same name'
 Check (-not (Test-Path "$copy.old") -and -not (Test-Path "$copy.download")) 'the old exe is removed after the restart'
 Check (@(Get-AppProcess).Count -eq 1) 'the old copy closed'
@@ -203,7 +203,7 @@ Start-Sleep 3
 Check ($null -eq (Badge)) 'with checks turned off, nothing is offered at the start'
 Open-Help
 Invoke (FindId 'CheckUpdatesButton')
-Check ($null -ne (Wait-Find '*new version is out: Queueify 99.0.0*')) 'checking by hand still finds it'
+Check ($null -ne (Wait-Find '*new version is out: Batea 99.0.0*')) 'checking by hand still finds it'
 Stop-App
 # Back on for the rest.
 '{ "Language": "en", "TourSeen": true }' | Set-Content -Encoding UTF8 (Join-Path $env:LOCALAPPDATA 'Queueify\ui.json')
@@ -223,7 +223,7 @@ Start-Sleep 3
 Check ($null -eq (Badge)) 'a skipped version is not offered at the next start'
 Open-Help
 Invoke (FindId 'CheckUpdatesButton')
-Check ($null -ne (Wait-Find '*new version is out: Queueify 99.0.0*')) 'Check for updates still offers a skipped version'
+Check ($null -ne (Wait-Find '*new version is out: Batea 99.0.0*')) 'Check for updates still offers a skipped version'
 Stop-App
 
 # ── A new exe that matches its release but doesn't start: this window stays and says so ──
@@ -242,7 +242,7 @@ Invoke (FindId 'InstallUpdateButton')
 $box = $null
 for ($i = 0; $i -lt 60 -and -not $box; $i++) {
     Start-Sleep -Milliseconds 500
-    $box = $A::RootElement.FindAll($Tree::Children, $Cond::TrueCondition) | Where-Object { $_.Current.ClassName -eq '#32770' -and $_.Current.Name -eq 'Queueify' } | Select-Object -First 1
+    $box = $A::RootElement.FindAll($Tree::Children, $Cond::TrueCondition) | Where-Object { $_.Current.ClassName -eq '#32770' -and $_.Current.Name -eq 'Batea' } | Select-Object -First 1
 }
 Check ($null -ne $box) 'the new exe says it is damaged'
 if ($box) {
@@ -263,10 +263,10 @@ if ($box) {
         [QueueifyTest.User32]::PostMessage([IntPtr]$ok.Current.NativeWindowHandle, $BM_CLICK, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
     }
 }
-Check ($null -ne (Wait-Find "*is in place but didn't start, so your Queueify exe won't open*")) 'this window stays and says the new version did not start'
+Check ($null -ne (Wait-Find "*is in place but didn't start, so your Batea exe won't open*")) 'this window stays and says the new version did not start'
 Check ($null -ne (Wait-Find 'Releases page' 'Button')) 'the releases page comes first'
 Check ($null -ne (FindId 'InstallUpdateButton') -and (FindId 'InstallUpdateButton').Current.Name -eq 'Try again') 'and offers to download it again'
-Check (@(Get-AppProcess | Where-Object { $_.Id -notin $before }).Count -eq 0) 'no second Queueify started'
+Check (@(Get-AppProcess | Where-Object { $_.Id -notin $before }).Count -eq 0) 'no second Batea started'
 }
 catch {
     Check $false "test stopped with an error: $_"

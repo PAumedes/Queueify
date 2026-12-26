@@ -1,6 +1,6 @@
 ---
 name: tdd-cycle
-description: The red-green-refactor procedure and test conventions for Queueify (xUnit v3 for Queueify.Core, UI Automation scripts for the app). Use whenever writing or changing tests or production code here.
+description: The red-green-refactor procedure and test conventions for Batea (xUnit v3 for Queueify.Core, UI Automation scripts for the app). Use whenever writing or changing tests or production code here.
 ---
 
 # TDD cycle

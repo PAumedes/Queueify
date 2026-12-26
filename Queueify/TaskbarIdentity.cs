@@ -19,9 +19,10 @@ internal static unsafe class TaskbarIdentity
         try
         {
             // The relaunch values only count when the window has its own app id.
+            // The id keeps the old name: taskbar pins made before the rename to Batea carry it.
             Set(store, 5, "PAumedes.Queueify");
             Set(store, 2, AppData.RelaunchCommand(startedExe));
-            Set(store, 4, "Queueify");
+            Set(store, 4, "Batea");
             Set(store, 3, $"{startedExe},0");
             var commit = (delegate* unmanaged[Stdcall]<nint, int>)(*(void***)store)[7];
             commit(store);

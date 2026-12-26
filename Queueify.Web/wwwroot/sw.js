@@ -1,6 +1,6 @@
 // Caches the shell (icons, stylesheet, offline page) so the app is installable and fails politely offline.
 // Pages and data are never cached: they are per user and live on the server.
-const CACHE = 'queueify-shell-v2';
+const CACHE = 'queueify-shell-v3';
 // Only files whose names never change; the app's stylesheet is fingerprinted per release and always comes from the network.
 const SHELL = ['offline.html', 'icons/icon-192.png', 'icons/icon.svg'];
 
