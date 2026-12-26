@@ -102,6 +102,19 @@ public sealed partial class WebAppTests : IDisposable
     }
 
     [Fact]
+    public async Task Authenticator_apps_list_the_account_under_Batea()
+    {
+        using var factory = Factory();
+        var client = Client(factory);
+        await RegisterAsync(client, "owner@example.com");
+
+        var html = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/Account/Manage/EnableAuthenticator", TestContext.Current.CancellationToken));
+
+        Assert.Contains("otpauth://totp/Batea:owner%40example.com?", html);
+        Assert.Contains("&issuer=Batea&", html);
+    }
+
+    [Fact]
     public async Task After_the_owner_registration_is_closed_unless_the_server_opens_it()
     {
         using var factory = Factory(allowRegistration: false);
