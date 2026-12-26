@@ -110,7 +110,7 @@ public sealed partial class WebAppTests : IDisposable
 
         var html = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/Account/Manage/EnableAuthenticator", TestContext.Current.CancellationToken));
 
-        Assert.Contains("otpauth://totp/Batea:owner%40example.com?", html);
+        Assert.Contains("otpauth://totp/Batea:owner@example.com?", html);
         Assert.Contains("&issuer=Batea&", html);
     }
 
