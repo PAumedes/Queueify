@@ -1,11 +1,13 @@
-# Queueify
+# Batea
 
-[![CI](https://github.com/PAumedes/Queueify/actions/workflows/ci.yml/badge.svg)](https://github.com/PAumedes/Queueify/actions/workflows/ci.yml)
+[![CI](https://github.com/PAumedes/Batea/actions/workflows/ci.yml/badge.svg)](https://github.com/PAumedes/Batea/actions/workflows/ci.yml)
 
 A "listen later" queue for the albums your magazines recommend. Type what the magazine says (or click
-it on a photo of the page), press Enter, press Enter again. Queueify finds the album on Tidal and
+it on a photo of the page), press Enter, press Enter again. Batea finds the album on Tidal and
 Spotify, saves it to your queue and opens it in the official app when you want to listen. Tick it when
 you've heard it, rate it, move on.
+
+Batea was called Queueify until version 1.5.3.
 
 ![The queue, with the Add albums panel on the left](docs/images/queue.png)
 
@@ -21,8 +23,13 @@ you've heard it, rate it, move on.
 
 ## Download
 
-1. Download `Queueify-<version>-win-x64.exe` (about 18 MB) from the [latest release](https://github.com/PAumedes/Queueify/releases/latest).
-2. Put it in a folder of its own (say `Documents\Queueify`) and run it from there.
+1. Download `Batea-<version>-win-x64.exe` (about 18 MB) from the [latest release](https://github.com/PAumedes/Batea/releases/latest).
+2. Put it in a folder of its own (say `Documents\Batea`) and run it from there.
+
+**Coming from Queueify?** Your queue, settings and sync codes stay as they are: the data folder keeps its old
+name, `%LOCALAPPDATA%\Queueify`. Versions 1.5.2 and 1.5.3 update to Batea from inside the app. Versions 1.5.1 and
+older: download `Batea-<version>-win-x64.exe` by hand, use it in place of the old exe and delete the old one.
+If the old exe was pinned to the taskbar, pin the new one.
 
 Windows 10 (version 2004 or later) or Windows 11, 64-bit. Nothing else to install. Windows SmartScreen may
 warn the first time because the app isn't signed: *More info → Run anyway*. The first start of each
@@ -35,12 +42,14 @@ About → *Check for updates* asks right away; *Skip this version* stops one ver
 earlier, download 1.4.0 by hand once.)
 
 Your queue, keys and layout live in `%LOCALAPPDATA%\Queueify` (Help → *Open data folder*). To move to a new
-version by hand, replace the exe. Pinned to the taskbar, Queueify starts the exe you downloaded rather than its
-unpacked copy; give the exe one name (say `Queueify.exe`) and keep it when you update, so the pin keeps working.
+version by hand, replace the exe. An update keeps the name of your exe. You can rename it: the queue, the
+portable `Data` folder and updates don't depend on the name. A taskbar pin does: it starts the exe you
+downloaded by its path, so pin again after renaming. Pinned to the taskbar, Batea starts that exe rather than
+its unpacked copy.
 
-**Portable mode**: if there's a `Data` folder next to the exe that is empty or has Queueify's files in it,
-Queueify keeps everything there instead, so a copy on a USB stick carries its queue along. To switch an
-existing queue to portable mode, close Queueify and move the files from `%LOCALAPPDATA%\Queueify` into
+**Portable mode**: if there's a `Data` folder next to the exe that is empty or has Batea's files in it,
+Batea keeps everything there instead, so a copy on a USB stick carries its queue along. To switch an
+existing queue to portable mode, close Batea and move the files from `%LOCALAPPDATA%\Queueify` into
 that `Data` folder. (A `Data` folder with other files in it, like your own, is left alone.)
 
 **Coming from 1.2.0?** Replace the exe. 1.2.0 left an unpacked copy in `%TEMP%\.net\Queueify` that you can
@@ -52,7 +61,7 @@ what's inside your old `Data` folder into `%LOCALAPPDATA%\Queueify`. Then delete
 
 ## First steps
 
-Queueify searches with free developer keys of your own (one service is enough; both is best). Open
+Batea searches with free developer keys of your own (one service is enough; both is best). Open
 **Settings** (gear at the bottom of the left bar):
 
 - **Tidal**: create an app at <https://developer.tidal.com/dashboard>, paste its Client ID and Client
@@ -77,8 +86,8 @@ Keep the sync code private: anyone who has it can see and change your queue. Som
 Firebase project ID can't read your queue, but could use up its free daily quota; see [SECURITY.md](SECURITY.md). If you published security
 rules from an earlier version, copy them again from the Sync dialog and publish them in Firebase.
 
-**Or a Queueify web server.** If you run the web app ([ADR-0010](docs/adr/0010-web-app-and-shared-queue.md)),
-make a token in its Settings → Connect a PC, click **Sync**, choose *Connect to a Queueify web server* and
+**Or a Batea web server.** If you run the web app ([ADR-0010](docs/adr/0010-web-app-and-shared-queue.md)),
+make a token in its Settings → Connect a PC, click **Sync**, choose *Connect to a Batea web server* and
 paste the connect text (`queueify-web|https://…|token`). The server is then the shared queue, also for your
 phone. A PC syncs with one place at a time: to switch between Firebase and a web server, disconnect first
 (the queue stays on the PC and the other copy isn't touched). The token stays on that PC; revoke it in the web
@@ -100,7 +109,7 @@ dotnet run --project Queueify.Web          # then open the address it prints
 ```
 
 The first account that registers owns the server; after that registration is closed unless the server's
-configuration sets `Queueify:AllowRegistration` to `true`. Data lives under `Queueify:DataDir`
+configuration sets `Batea:AllowRegistration` to `true`. Data lives under `Batea:DataDir`
 (default `App_Data` beside the app: one folder per user, the Data Protection keys and `identity.db`, the account
 database, created on first run; back the whole folder up as one). Design notes are in [docs/WEB_DESIGN.md](docs/WEB_DESIGN.md),
 the decision in [ADR-0010](docs/adr/0010-web-app-and-shared-queue.md). To host it (Docker, a home PC behind a tunnel, a free VM) see [docs/HOSTING.md](docs/HOSTING.md). A forgotten password is reset on the server: [how](docs/HOSTING.md#forgotten-password).
@@ -113,7 +122,7 @@ the window, paste it with Ctrl+V or use *Open photo*. Click the artist line, the
 For accents and ñ, install Spanish text recognition once per PC: *Install Spanish* on the photo page, or
 Settings → *Text recognition*, which also installs English, Portuguese, French, Italian and German.
 Windows asks for an administrator's permission. If anything goes wrong (permission declined, no
-internet, updates managed by an organization), Queueify says what happened and how to go on.
+internet, updates managed by an organization), Batea says what happened and how to go on.
 
 ## Web version: photos, settings and your data
 
@@ -139,7 +148,7 @@ Test it: `dotnet test --project Queueify.Web.Tests`. The real-engine test runs w
 
 ## Privacy
 
-Queueify has no servers and no telemetry. It talks to Tidal and Spotify (searches, with your keys), to
+Batea has no servers and no telemetry. It talks to Tidal and Spotify (searches, with your keys), to
 your own Firebase project (only if you turn on sync) and to Windows Update (only when you install a text
 recognition language). Your keys are stored unencrypted in `settings.json` in the data folder, like the
 rest of your data, so treat that folder as private. See [SECURITY.md](SECURITY.md).
@@ -155,7 +164,7 @@ Conventional Commits, pull requests with adversarial review). Design documents l
 
 ## License
 
-[GPL-3.0-or-later](LICENSE). Spotify and Tidal are trademarks of their owners; Queueify isn't affiliated
+[GPL-3.0-or-later](LICENSE). Spotify and Tidal are trademarks of their owners; Batea isn't affiliated
 with either. Their logos in the app come from [Simple Icons](https://simpleicons.org) (CC0).
 The web app decodes photos with [SkiaSharp](https://github.com/mono/SkiaSharp) (MIT) and Tesseract
 (Apache-2.0, run as a separate program); both are permissive and need no license key to build a release

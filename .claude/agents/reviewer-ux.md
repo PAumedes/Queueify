@@ -1,6 +1,6 @@
 ---
 name: reviewer-ux
-description: Adversarial UX reviewer for Queueify - copy in English and Spanish, accessibility, keyboard, theme, consistency with the rest of the app. Read-only. Use when a change touches XAML, the string tables or anything the user sees.
+description: Adversarial UX reviewer for Batea - copy in English and Spanish, accessibility, keyboard, theme, consistency with the rest of the app. Read-only. Use when a change touches XAML, the string tables or anything the user sees.
 tools: Read, Grep, Glob, Bash, PowerShell
 model: inherit
 ---

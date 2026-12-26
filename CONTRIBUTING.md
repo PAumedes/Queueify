@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping. Queueify aims for a small, correct and boring codebase. Read
+Thanks for helping. Batea aims for a small, correct and boring codebase. Read
 [docs/ENGINEERING.md](docs/ENGINEERING.md) before your first pull request.
 
 ## Setup

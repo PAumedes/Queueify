@@ -1,12 +1,12 @@
 # Architecture
 
-Queueify is a portable WinUI 3 desktop app (Windows App SDK, .NET 10, unpackaged and self-contained,
+Batea is a portable WinUI 3 desktop app (Windows App SDK, .NET 10, unpackaged and self-contained,
 compiled ahead of time to native code). The download is one exe: a small starter with the app appended,
 which it unpacks once per version into `%LOCALAPPDATA%\Queueify\app` ([ADR-0008](adr/0008-native-aot-and-a-starter-exe.md)).
 
 ```mermaid
 flowchart LR
-    subgraph App["Queueify (WinUI 3)"]
+    subgraph App["Batea (WinUI 3)"]
         MW[MainWindow<br/>pages, dialogs, tour]
         C[Controls<br/>ServiceCard, ServiceLogo, PaneSplitter]
     end
@@ -23,7 +23,7 @@ flowchart LR
     MW --> S & M & CAT & CS & WS & O & L & ST
     CAT -->|HTTPS| SP[(Spotify Web API)] & TI[(Tidal Open API)]
     CS -->|HTTPS REST| FS[(Your Firestore)]
-    WS -->|HTTPS POST /api/sync| WEB[(Queueify web server)]
+    WS -->|HTTPS POST /api/sync| WEB[(Batea web server)]
     MW --> U[Updater] -->|HTTPS| GH[(GitHub releases)]
     O --> WOCR[(Windows.Media.Ocr)]
 ```
@@ -85,7 +85,7 @@ kept it). Copying the folder copies the queue, the keys and the sync connection.
 
 Sync: each PC keeps its own database. Online, a queue is `queues/{key}` in the user's Firestore, where the
 40-hex-character key is the capability (the sync code is `queueify:{project}:{key}`). See
-[ADR-0003](adr/0003-firestore-rest-sync.md). Or the PC syncs with a Queueify web server instead, using
+[ADR-0003](adr/0003-firestore-rest-sync.md). Or the PC syncs with a Batea web server instead, using
 `WebServerUrl`, `WebToken` (per PC, never shared) and `WebLastServerTime` in `settings.json`.
 
 ## Web server and the sync endpoint
@@ -95,9 +95,9 @@ Its sync code lives in `Queueify.Web\Sync\` and is wired by `AddQueueifySync` / 
 
 | Part | Responsibility |
 | --- | --- |
-| `UserStores` | One folder per user under `Queueify:DataDir` (default `./data`): `queueify.db` (a `BacklogStore` file), `settings.json` and `secrets.dat`. The Spotify and Tidal secrets are encrypted with Data Protection (bound to the user) into `secrets.dat` and never written to `settings.json`. The Data Protection keys are in `DataDir\keys`. |
+| `UserStores` | One folder per user under `Batea:DataDir` (default `./data`): `queueify.db` (a `BacklogStore` file), `settings.json` and `secrets.dat`. The Spotify and Tidal secrets are encrypted with Data Protection (bound to the user) into `secrets.dat` and never written to `settings.json`. The Data Protection keys are in `DataDir\keys`. |
 | `PersonalAccessTokens` | Tokens `qw_` + 32 random bytes in base64url, shown once. Only the SHA-256 hash, name, created, last-used and revoked time are stored (Identity database, table `PersonalAccessTokens`). At most 20 live tokens per user. |
-| `TokenAuthenticationHandler` | The `QueueifyToken` scheme: `Authorization: Bearer`. A missing, bad or revoked token is 401 with an empty body; the cookie is not accepted on `/api/sync`. It also counts every attempt against a per-address limit (`Queueify:Sync:RequestsPerMinute`, 120), so guessing is throttled (429). |
+| `TokenAuthenticationHandler` | The `QueueifyToken` scheme: `Authorization: Bearer`. A missing, bad or revoked token is 401 with an empty body; the cookie is not accepted on `/api/sync`. It also counts every attempt against a per-address limit (`Batea:Sync:RequestsPerMinute`, 120), so guessing is throttled (429). |
 | `SyncEngine` | `POST /api/sync`: one SQLite transaction per request, one request at a time per user. |
 | `ConnectPc.razor` | `/connect`: create, list and revoke tokens; the connect text (`SyncConnect.Format`) is shown once. |
 
@@ -106,9 +106,9 @@ them with a `server_time` (a column `BacklogStore` doesn't know, next to a `sync
 never get either) and clears the flag. Stamps are strictly increasing per user, so `since` pagination never skips
 a row. Incoming rows win when their `updatedAt` is newer than the server's (a tie keeps the server's row); a row
 the server refuses is stamped again, so it comes back to the sender in the same response and the PC converges.
-Deletions stay as soft rows for 90 days, then each sync purges them. Behind a reverse proxy, `Queueify:Proxy:KnownProxies` / `KnownNetworks` say whose `X-Forwarded-For` to trust, so the rate limit sees client addresses. Text is cut at 500 characters, ratings and years are made valid, and an `updatedAt`
+Deletions stay as soft rows for 90 days, then each sync purges them. Behind a reverse proxy, `Batea:Proxy:KnownProxies` / `KnownNetworks` say whose `X-Forwarded-For` to trust, so the rate limit sees client addresses. Text is cut at 500 characters, ratings and years are made valid, and an `updatedAt`
 more than ten minutes ahead of the server's clock is pulled back to that, so a wrong PC clock can't win forever.
-A request holds at most 1,000 albums (400 otherwise) and `Queueify:Sync:MaxBodyBytes` (8 MB, 413); a response
+A request holds at most 1,000 albums (400 otherwise) and `Batea:Sync:MaxBodyBytes` (8 MB, 413); a response
 holds at most 1,000 albums, and when it is full its `serverTime` is the stamp of its last album, so the client
 repeats until the response is empty. Settings follow the same rule with their own stamp.
 
@@ -122,7 +122,7 @@ reads its texts while it loads.
 ## Web app: Settings, Help, Photo and data
 
 `Queueify.Web` (Blazor Web App, Interactive Server, [ADR-0010](adr/0010-web-app-and-shared-queue.md)) keeps
-one folder per user under the data root (`Queueify:DataDir`, default `App_Data`): `queueify.db`,
+one folder per user under the data root (`Batea:DataDir`, default `App_Data`): `queueify.db`,
 `settings.json` and `prefs.json`; the same root holds the account database `identity.db` (created and migrated at start;
 nothing ships with the app, `ConnectionStrings:DefaultConnection` can move it). `UserStores` is the only door to them; with Data Protection (key ring in
 `keys/`) it keeps the two client secrets encrypted in `secrets.dat`, bound to the user, never in `settings.json`.
@@ -138,3 +138,21 @@ nothing ships with the app, `ConnectionStrings:DefaultConnection` can move it). 
 
 The pages style themselves with Fluent design tokens (`--colorNeutral…`, with fallbacks) in scoped CSS, so they
 look right inside the Fluent UI Blazor shell without depending on its components.
+
+## Names that stay Queueify
+
+The app and the web server are called Batea. These names stay as they were, because saved data, paired PCs and
+installed copies depend on them:
+
+- **Saved data**: the folder `%LOCALAPPDATA%\Queueify` and its files (`queueify.db`, `settings.json`, `ui.json`,
+  `crash.log`); the portable `Data` folder; the Data Protection application name `Queueify`, which keeps the
+  stored secrets readable; the export format `queueify-export`.
+- **Paired PCs and browsers**: the sync code `queueify:{project}:{key}`, the connect text `queueify-web|…`, the
+  tokens `qw_…`, the `QueueifyToken` scheme, and the `qlang`, `qtheme` and `qtz` cookies.
+- **Installed copies**: 1.5.2 and 1.5.3 look for a process called `Queueify` after an update, so the app's exe is
+  still `Queueify.exe` (`AssemblyName`), and `QUEUEIFY_EXE` and the other `QUEUEIFY_*` variables are unchanged.
+- **Code**: project folders, namespaces, class and file names (`Queueify\`, `Queueify.Core`, `Queueify.slnx`,
+  `dist\Queueify\`, `Queueify.Web.dll`). Renaming them is a large change that gives users nothing.
+
+The download is named `Batea-<version>-win-x64.exe`, and the server settings are read as `Batea__Name`, with the
+old `Queueify__Name` still accepted ([HOSTING.md](HOSTING.md#settings-environment-variables)).

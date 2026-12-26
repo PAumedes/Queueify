@@ -4,7 +4,7 @@ Status: proposal (2026-10-14). Nothing here is built yet.
 
 ## 1. Summary
 
-Port Queueify to the web as a **Blazor Web App on .NET 10** that references `Queueify.Core` directly.
+Port Batea to the web as a **Blazor Web App on .NET 10** that references `Queueify.Core` directly.
 About 2,500 lines of Core carry over almost untouched; the ~3,200 lines of WinUI code (`MainWindow.xaml`
 and its code-behind) are rewritten as Razor components, with the same layout, copy and Fluent look.
 

@@ -1,6 +1,6 @@
 ---
 name: adversarial-review
-description: Runs the adversarial review of a Queueify change and triages the findings (verify, dedupe, rank, fix test-first, re-review). Use after every change, before merging.
+description: Runs the adversarial review of a Batea change and triages the findings (verify, dedupe, rank, fix test-first, re-review). Use after every change, before merging.
 ---
 
 # Adversarial review

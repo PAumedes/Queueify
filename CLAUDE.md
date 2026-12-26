@@ -1,8 +1,10 @@
 # CLAUDE.md
 
-Queueify: a portable WinUI 3 app (.NET 10, Windows App SDK, unpackaged) that keeps a listen-later queue of
+Batea: a portable WinUI 3 app (.NET 10, Windows App SDK, unpackaged) that keeps a listen-later queue of
 albums recommended in magazines, searching Tidal and Spotify, reading magazine photos with Windows OCR and
 syncing through the user's own Firestore. English and Rioplatense Spanish. GPL-3.0-or-later.
+The project was called Queueify until 1.5.3: project folders, namespaces and file names keep that name (see
+"Names that stay Queueify" in `docs/ARCHITECTURE.md`).
 
 ## Read before working
 

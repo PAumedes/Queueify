@@ -1,6 +1,6 @@
 ---
 name: reviewer-correctness
-description: Adversarial reviewer that tries to break a Queueify change - logic errors, edge cases, async and UI-thread races, sync conflicts, error paths, weak tests. Read-only. Use after every change, on the commit under review.
+description: Adversarial reviewer that tries to break a Batea change - logic errors, edge cases, async and UI-thread races, sync conflicts, error paths, weak tests. Read-only. Use after every change, on the commit under review.
 tools: Read, Grep, Glob, Bash, PowerShell
 model: inherit
 ---
