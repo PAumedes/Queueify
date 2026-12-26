@@ -22,13 +22,15 @@ public static class QueueView
         var text = StringComparer.Create(Loc.Culture, ignoreCase: true);
         items = sort switch
         {
-            "newest" => items.OrderByDescending(i => i.AddedAt),
+            "newest" => items.OrderByDescending(Added),
             "artist" => items.OrderBy(i => i.Artist, text).ThenBy(i => i.Year),
             "year" => items.OrderBy(i => i.Year ?? int.MaxValue).ThenBy(i => i.Artist, text),
-            "source" => items.OrderBy(i => i.Source ?? "￿", text).ThenBy(i => i.AddedAt),
-            _ => listened ? items.OrderByDescending(i => i.ListenedAt) : items.OrderBy(i => i.AddedAt),
+            "source" => items.OrderBy(i => i.Source ?? "￿", text).ThenBy(Added),
+            _ => listened ? items.OrderByDescending(i => LocalDates.Utc(i.ListenedAt!.Value)) : items.OrderBy(Added),
         };
         return items.ToList();
+
+        static DateTime Added(BacklogItem i) => LocalDates.Utc(i.AddedAt);
     }
 
     /// <summary>

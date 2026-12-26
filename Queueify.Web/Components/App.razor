@@ -20,7 +20,7 @@
 </head>
 
 <body>
-    <Routes @rendermode="PageRenderMode" Language="@Lang" />
+    <Routes @rendermode="PageRenderMode" Language="@Lang" TimeZone="@TimeZone" />
     <ReconnectModal />
     <script src="@Assets["_framework/blazor.web.js"]"></script>
     <script src="@Assets["Components/Account/Shared/PasskeySubmit.razor.js"]" type="module"></script>
@@ -34,6 +34,8 @@
 
     private string Lang => HttpContext.Items[nameof(Prefs.Language)] as string ?? "en";
     private string Theme => HttpContext.Items[nameof(Prefs.Theme)] as string ?? "system";
+
+    private string? TimeZone => HttpContext.Request.Cookies[Prefs.TimeZoneCookie];
 
     private IComponentRenderMode? PageRenderMode =>
         HttpContext.AcceptsInteractiveRouting() ? InteractiveServer : null;

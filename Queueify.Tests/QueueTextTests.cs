@@ -42,6 +42,17 @@ public class QueueTextTests
     }
 
     [Fact]
+    public void PendingSummary_CountsTheWeekFromWhenAlbumsWereAdded_NotFromClockValues()
+    {
+        var now = new DateTime(2026, 10, 12, 20, 0, 0, DateTimeKind.Utc);
+        var weekAgo = now.AddDays(-7);
+        BacklogItem[] items = [new() { Album = "x", AddedAt = weekAgo.AddHours(1) }, new() { Album = "y", AddedAt = weekAgo.AddHours(-1) }];
+
+        using (Loc.Override("en"))
+            Assert.Equal("2 albums waiting  ·  1 added this week", QueueText.PendingSummary(items, now.ToLocalTime()));
+    }
+
+    [Fact]
     public void ListenedSummary_WhenEmpty()
     {
         Assert.Equal("Nothing listened yet. Tick the circle next to an album when you've heard it.", QueueText.ListenedSummary([]));

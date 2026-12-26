@@ -1,5 +1,6 @@
 @using Queueify.Web.Components.Account.Shared
 @inject LanguageState State
+@inject BrowserZone Zone
 
 <Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
     <Found Context="routeData">
@@ -16,8 +17,12 @@
     /// <summary>From the page's cookie; the circuit speaks it from here on (see LocCircuitHandler).</summary>
     [Parameter] public string? Language { get; set; }
 
+    /// <summary>What the browser said its time zone is; dates are shown in it for the whole circuit.</summary>
+    [Parameter] public string? TimeZone { get; set; }
+
     protected override void OnParametersSet()
     {
+        Zone.Use(TimeZone);
         if (Language is "en" or "es")
         {
             State.Value = Language;

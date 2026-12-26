@@ -63,6 +63,7 @@ public static class QueueifyUi
         services.AddScoped<RegistrationGate>();
         services.AddScoped<Toasts>();
         services.AddScoped<LanguageState>();
+        services.AddScoped<BrowserZone>();
         services.AddScoped<CircuitHandler, LocCircuitHandler>();
 
         services.Replace(ServiceDescriptor.Scoped<IdentityErrorDescriber, LocalizedIdentityErrors>());

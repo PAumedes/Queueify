@@ -35,6 +35,7 @@ public sealed class ConnectPcTests : BunitContext
         Services.AddSingleton<Microsoft.Extensions.Configuration.IConfiguration>(new Microsoft.Extensions.Configuration.ConfigurationBuilder().AddInMemoryCollection(publicUrl is null ? [] : new Dictionary<string, string?> { ["Queueify:PublicBaseUrl"] = publicUrl }).Build());
         Services.AddScoped<PersonalAccessTokens>();
         Services.AddScoped<Reauthentication>();
+        Services.AddScoped<Queueify.Web.Services.BrowserZone>();
         Services.AddLogging();
         Services.AddIdentityCore<ApplicationUser>(o => o.Stores.SchemaVersion = Microsoft.AspNetCore.Identity.IdentitySchemaVersions.Version3).AddEntityFrameworkStores<ApplicationDbContext>();   // same model as the app: the model is cached per process
         Services.AddSingleton<AuthenticationStateProvider>(new SignedIn(userId));
@@ -65,6 +66,34 @@ public sealed class ConnectPcTests : BunitContext
         Assert.Empty(page.FindAll("li.q-row .q-actions button"));
         Assert.Contains(Loc.T("connect.revoked"), page.Markup);
         Assert.DoesNotContain("qw_", page.Markup);
+    }
+
+    [Fact]
+    public void Token_times_are_shown_in_the_browsers_time_zone()
+    {
+        var page = Open("user-6");
+        var zone = Services.GetRequiredService<Queueify.Web.Services.BrowserZone>();
+        zone.Use("Asia/Kathmandu");   // no daylight saving, and never the server's by chance
+        page.Find("#token-name").Input("PC");
+        page.Find("#token-password").Change(Password);
+        page.Find("form").Submit();
+
+        using var scope = Services.CreateScope();
+        var created = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().PersonalAccessTokens.AsNoTracking().Single(t => t.UserId == "user-6").CreatedAt;
+        Assert.Contains(created.AddHours(5).AddMinutes(45).ToString("yyyy-MM-dd HH:mm"), page.Markup);
+    }
+
+    [Fact]
+    public void Token_times_say_they_are_UTC_when_the_browsers_zone_is_unknown()
+    {
+        var page = Open("user-7");
+        page.Find("#token-name").Input("PC");
+        page.Find("#token-password").Change(Password);
+        page.Find("form").Submit();
+
+        using var scope = Services.CreateScope();
+        var created = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().PersonalAccessTokens.AsNoTracking().Single(t => t.UserId == "user-7").CreatedAt;
+        Assert.Contains(created.ToString("yyyy-MM-dd HH:mm") + " UTC", page.Markup);
     }
 
     [Fact]
