@@ -39,10 +39,12 @@ public sealed class BrowserTimeZoneTests : IClassFixture<WebApplicationFactory<P
         return Loc.F("item.added_on", LocalDates.In(JustAfterNewYearUtc, zone));
     }
 
-    [Fact]
-    public async Task The_date_is_the_browsers()
+    [Theory]
+    [InlineData("America%2FArgentina%2FBuenos_Aires")]
+    [InlineData("America%2FBuenos_Aires")]   // what Chrome reports in Argentina
+    public async Task The_date_is_the_browsers(string cookie)
     {
-        var html = await QueuePageAsync("America%2FArgentina%2FBuenos_Aires");
+        var html = await QueuePageAsync(cookie);
 
         Assert.Contains("added 31 Dec 2026", html);
     }

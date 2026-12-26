@@ -20,6 +20,31 @@ public class LocalDatesTests
         Assert.NotNull(LocalDates.Find(name));
     }
 
+    // Browsers still report these; Linux systems without the legacy zone files know only their new names.
+    [Theory]
+    [InlineData("Africa/Asmera")]
+    [InlineData("America/Buenos_Aires")]
+    [InlineData("America/Catamarca")]
+    [InlineData("America/Cordoba")]
+    [InlineData("America/Godthab")]
+    [InlineData("America/Indianapolis")]
+    [InlineData("America/Jujuy")]
+    [InlineData("America/Louisville")]
+    [InlineData("America/Mendoza")]
+    [InlineData("Asia/Calcutta")]
+    [InlineData("Asia/Katmandu")]
+    [InlineData("Asia/Rangoon")]
+    [InlineData("Asia/Saigon")]
+    [InlineData("Atlantic/Faeroe")]
+    [InlineData("Europe/Kiev")]
+    [InlineData("Pacific/Enderbury")]
+    [InlineData("Pacific/Ponape")]
+    [InlineData("Pacific/Truk")]
+    public void Find_KnowsTheOldNamesBrowsersStillReport(string name)
+    {
+        Assert.NotNull(LocalDates.Find(name));
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]
