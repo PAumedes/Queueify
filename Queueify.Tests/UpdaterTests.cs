@@ -26,19 +26,19 @@ public sealed class UpdaterTests : IDisposable
         bool draft = false, bool prerelease = false)
     {
         var version = tag.TrimStart('v');
-        name ??= $"Queueify-{version}-win-x64.exe";
-        url ??= $"https://github.com/PAumedes/Queueify/releases/download/{tag}/{name}";
+        name ??= $"Batea-{version}-win-x64.exe";
+        url ??= $"https://github.com/PAumedes/Batea/releases/download/{tag}/{name}";
         digest ??= "sha256:" + Sha256Of(NewExe);
         return $$"""
             {
               "tag_name": "{{tag}}",
-              "name": "Queueify {{tag}}",
-              "html_url": "https://github.com/PAumedes/Queueify/releases/tag/{{tag}}",
+              "name": "Batea {{tag}}",
+              "html_url": "https://github.com/PAumedes/Batea/releases/tag/{{tag}}",
               "draft": {{(draft ? "true" : "false")}},
               "prerelease": {{(prerelease ? "true" : "false")}},
               "assets": [
                 { "name": "notes.txt", "digest": "sha256:{{new string('0', 64)}}",
-                  "browser_download_url": "https://github.com/PAumedes/Queueify/releases/download/{{tag}}/notes.txt" },
+                  "browser_download_url": "https://github.com/PAumedes/Batea/releases/download/{{tag}}/notes.txt" },
                 { "name": "{{name}}", "size": {{NewExe.Length}}, "digest": "{{digest}}",
                   "browser_download_url": "{{url}}" }
               ]
@@ -58,9 +58,9 @@ public sealed class UpdaterTests : IDisposable
 
         Assert.NotNull(release);
         Assert.Equal("1.4.0", release.Version);
-        Assert.Equal("https://github.com/PAumedes/Queueify/releases/download/v1.4.0/Queueify-1.4.0-win-x64.exe", release.Download.AbsoluteUri);
+        Assert.Equal("https://github.com/PAumedes/Batea/releases/download/v1.4.0/Batea-1.4.0-win-x64.exe", release.Download.AbsoluteUri);
         Assert.Equal(Sha256Of(NewExe), release.Sha256);
-        Assert.Equal("https://github.com/PAumedes/Queueify/releases/tag/v1.4.0", release.Page.AbsoluteUri);
+        Assert.Equal("https://github.com/PAumedes/Batea/releases/tag/v1.4.0", release.Page.AbsoluteUri);
     }
 
     [Theory]
@@ -82,60 +82,44 @@ public sealed class UpdaterTests : IDisposable
     }
 
     [Theory]
-    [InlineData("https://example.com/Queueify-1.4.0-win-x64.exe")]
-    [InlineData("http://github.com/PAumedes/Queueify/releases/download/v1.4.0/Queueify-1.4.0-win-x64.exe")]
-    [InlineData("https://github.com/someone/Queueify/releases/download/v1.4.0/Queueify-1.4.0-win-x64.exe")]
-    // Dot segments that would lead out of Queueify's releases once the address is read
-    [InlineData("https://github.com/PAumedes/Queueify/releases/download/../../../../evil/repo/releases/download/v1.4.0/Queueify-1.4.0-win-x64.exe")]
-    [InlineData("https://github.com/PAumedes/Queueify/releases/download/%2e%2e/%2e%2e/%2e%2e/%2e%2e/evil/Queueify-1.4.0-win-x64.exe")]
-    [InlineData("https://github.com/PAumedes/Queueify/releases/download/..\\..\\..\\..\\evil\\Queueify-1.4.0-win-x64.exe")]
-    public void A_download_from_anywhere_but_Queueifys_releases_is_not_offered(string url)
+    [InlineData("https://example.com/Batea-1.4.0-win-x64.exe")]
+    [InlineData("http://github.com/PAumedes/Batea/releases/download/v1.4.0/Batea-1.4.0-win-x64.exe")]
+    [InlineData("https://github.com/someone/Batea/releases/download/v1.4.0/Batea-1.4.0-win-x64.exe")]
+    // Dot segments that would lead out of the project's releases once the address is read
+    [InlineData("https://github.com/PAumedes/Batea/releases/download/../../../../evil/repo/releases/download/v1.4.0/Batea-1.4.0-win-x64.exe")]
+    [InlineData("https://github.com/PAumedes/Batea/releases/download/%2e%2e/%2e%2e/%2e%2e/%2e%2e/evil/Batea-1.4.0-win-x64.exe")]
+    [InlineData("https://github.com/PAumedes/Batea/releases/download/..\\..\\..\\..\\evil\\Batea-1.4.0-win-x64.exe")]
+    public void A_download_from_anywhere_but_the_projects_releases_is_not_offered(string url)
     {
         Assert.Null(GitHub().Parse(LatestJson(url: url)));
     }
 
-    // Queueify is going to be called Batea: this version has to find the releases once the repository and
-    // the exe have the new name, since it's what the renamed version is offered to.
+    // Until 1.5.3 a release under either name was offered: that was only the way across the rename.
     [Theory]
-    [InlineData("Batea", "Batea")]
-    [InlineData("Batea", "Queueify")]
-    [InlineData("Queueify", "Batea")]
-    public void A_release_under_the_projects_next_name_is_offered(string repository, string exe)
+    [InlineData("Queueify", "Batea-1.6.0-win-x64.exe")]
+    [InlineData("Batea2", "Batea-1.6.0-win-x64.exe")]
+    [InlineData("Batea", "Queueify-1.6.0-win-x64.exe")]
+    public void The_old_repository_and_exe_names_are_no_longer_offered(string repository, string name)
     {
-        var name = $"{exe}-1.6.0-win-x64.exe";
         var url = $"https://github.com/PAumedes/{repository}/releases/download/v1.6.0/{name}";
 
-        var release = GitHub().Parse(LatestJson("v1.6.0", url: url, name: name));
-
-        Assert.NotNull(release);
-        Assert.Equal(url, release.Download.AbsoluteUri);
+        Assert.Null(GitHub().Parse(LatestJson("v1.6.0", url: url, name: name)));
     }
 
     [Theory]
-    [InlineData("https://github.com/someone/Batea/releases/download/v1.4.0/Batea-1.4.0-win-x64.exe")]
-    [InlineData("https://github.com/PAumedes/Batea2/releases/download/v1.4.0/Batea-1.4.0-win-x64.exe")]
-    [InlineData("https://github.com/PAumedes/Batea/releases/download/../../../../evil/repo/Batea-1.4.0-win-x64.exe")]
-    [InlineData("http://github.com/PAumedes/Batea/releases/download/v1.4.0/Batea-1.4.0-win-x64.exe")]
-    public void The_next_name_is_only_accepted_from_the_projects_own_releases(string url)
-    {
-        Assert.Null(GitHub().Parse(LatestJson(url: url, name: "Batea-1.4.0-win-x64.exe")));
-    }
-
-    [Theory]
-    [InlineData("Batea-1.3.0-win-x64.exe")]
+    [InlineData("Batea-1.3.0-win-x64.exe")]   // another version's exe
+    [InlineData("Batea-1.4.0-win-x64.zip")]
     [InlineData("Batea-1.4.0-win-arm64.exe")]
-    public void Under_the_next_name_too_only_that_versions_exe_is_offered(string name)
-    {
-        Assert.Null(GitHub().Parse(LatestJson(name: name)));
-    }
-
-    [Theory]
-    [InlineData("Queueify-1.3.0-win-x64.exe")]   // another version's exe
-    [InlineData("Queueify-1.4.0-win-x64.zip")]
-    [InlineData("Queueify-1.4.0-win-arm64.exe")]
     public void Only_that_versions_exe_is_offered(string name)
     {
         Assert.Null(GitHub().Parse(LatestJson(name: name)));
+    }
+
+    [Fact]
+    public void The_releases_pages_are_Bateas()
+    {
+        Assert.Equal("https://github.com/PAumedes/Batea/releases/latest", UpdateSource.Releases.AbsoluteUri);
+        Assert.Equal("https://github.com/PAumedes/Batea/releases", UpdateSource.AllReleases.AbsoluteUri);
     }
 
     [Theory]
@@ -201,7 +185,7 @@ public sealed class UpdaterTests : IDisposable
 
         await GitHub(api).CheckAsync("1.3.0", CancellationToken.None);
 
-        Assert.Equal("https://api.github.com/repos/PAumedes/Queueify/releases/latest", api.Requests.Single().RequestUri!.AbsoluteUri);
+        Assert.Equal("https://api.github.com/repos/PAumedes/Batea/releases/latest", api.Requests.Single().RequestUri!.AbsoluteUri);
         Assert.Contains("application/vnd.github+json", api.Requests.Single().Headers.Accept.ToString());
     }
 
@@ -266,8 +250,8 @@ public sealed class UpdaterTests : IDisposable
     }
 
     private static AppRelease Release(string? sha256 = null) => new("1.4.0",
-        new Uri("https://github.com/PAumedes/Queueify/releases/download/v1.4.0/Queueify-1.4.0-win-x64.exe"),
-        sha256 ?? Sha256Of(NewExe), new Uri("https://github.com/PAumedes/Queueify/releases/tag/v1.4.0"));
+        new Uri("https://github.com/PAumedes/Batea/releases/download/v1.4.0/Batea-1.4.0-win-x64.exe"),
+        sha256 ?? Sha256Of(NewExe), new Uri("https://github.com/PAumedes/Batea/releases/tag/v1.4.0"));
 
     [Fact]
     public async Task The_new_exe_is_downloaded_next_to_the_old_one()
