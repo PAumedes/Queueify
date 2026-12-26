@@ -11,7 +11,8 @@ namespace Queueify.Web.Tests;
 /// <summary>Pages show dates in the time zone the browser names in its cookie, not in the server's.</summary>
 public sealed class BrowserTimeZoneTests : IClassFixture<WebApplicationFactory<Program>>, IDisposable
 {
-    private static readonly DateTime JustAfterNewYearUtc = new(2027, 1, 1, 1, 0, 0, DateTimeKind.Utc);
+    // Already next year only in zones 13 hours or more ahead, so no likely server shows the same date by chance.
+    private static readonly DateTime NewYearInKiritimati = new(2026, 12, 31, 11, 0, 0, DateTimeKind.Utc);
     private readonly string _root = Path.Combine(Path.GetTempPath(), "qw-zone-" + Guid.NewGuid().ToString("N"));
     private readonly WebApplicationFactory<Program> _factory;
 
@@ -29,24 +30,24 @@ public sealed class BrowserTimeZoneTests : IClassFixture<WebApplicationFactory<P
         var client = _factory.ClientFor("alice");
         client.DefaultRequestHeaders.Add("Cookie", "qlang=en" + (zoneCookie is null ? "" : "; qtz=" + zoneCookie));
         _factory.Services.GetRequiredService<UserStores>().QueueOf("alice")
-            .Insert(new BacklogItem { Artist = "Spinetta", Album = "Artaud", AddedAt = JustAfterNewYearUtc });
+            .Insert(new BacklogItem { Artist = "Spinetta", Album = "Artaud", AddedAt = NewYearInKiritimati });
         return await client.GetStringAsync("/", TestContext.Current.CancellationToken);
     }
 
     private static string AddedIn(TimeZoneInfo zone)
     {
         using var english = Loc.Override("en");
-        return Loc.F("item.added_on", LocalDates.In(JustAfterNewYearUtc, zone));
+        return Loc.F("item.added_on", LocalDates.In(NewYearInKiritimati, zone));
     }
 
     [Theory]
-    [InlineData("America%2FArgentina%2FBuenos_Aires")]
-    [InlineData("America%2FBuenos_Aires")]   // what Chrome reports in Argentina
+    [InlineData("Pacific%2FKiritimati")]
+    [InlineData("Pacific%2FEnderbury")]   // an old name, as browsers still report some
     public async Task The_date_is_the_browsers(string cookie)
     {
         var html = await QueuePageAsync(cookie);
 
-        Assert.Contains("added 31 Dec 2026", html);
+        Assert.Contains("added 1 Jan 2027", html);
     }
 
     [Theory]
