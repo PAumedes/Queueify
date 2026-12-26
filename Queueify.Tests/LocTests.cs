@@ -30,7 +30,7 @@ public partial class LocTests
     {
         string[] literal = ["queueify:", "queueify-web", "queueify.db", @"%LOCALAPPDATA%\Queueify", "Queueify__DataDir", "Queueify.Web.dll"];
         var old = Loc.English.Concat(Loc.Spanish)
-            .Where(pair => pair.Key != "about.renamed")
+            .Where(pair => pair.Key is not ("about.renamed" or "webHelp.renamed"))
             .Where(pair => literal.Aggregate(pair.Value, (text, name) => text.Replace(name, "")).Contains("queueify", StringComparison.OrdinalIgnoreCase))
             .Select(pair => pair.Key);
         Assert.Empty(old);
@@ -41,8 +41,9 @@ public partial class LocTests
     public void BothLanguagesSayThatBateaIsQueueify()
     {
         foreach (var table in new[] { Loc.English, Loc.Spanish })
+        foreach (var key in new[] { "about.renamed", "webHelp.renamed" })
         {
-            var text = table.GetValueOrDefault("about.renamed", "");
+            var text = table.GetValueOrDefault(key, "");
             Assert.Contains("Batea", text);
             Assert.Contains("Queueify", text);
         }

@@ -41,9 +41,9 @@ public class StarterMessageTests
     [Fact]
     public void An_app_that_closes_before_its_window_opens_says_where_to_look()
     {
-        Assert.Equal("Batea closed while starting (code 3). If it keeps happening, crash.log in Batea's data folder says why.",
+        Assert.Equal(@"Batea closed while starting (code 3). If it keeps happening, crash.log says why: it's in %LOCALAPPDATA%\Queueify, or in the Data folder next to the exe.",
             StarterMessage.ClosedWhileStarting(3, spanish: false));
-        Assert.Equal("Batea se cerró al arrancar (código 3). Si vuelve a pasar, crash.log en la carpeta de datos de Batea dice por qué.",
+        Assert.Equal(@"Batea se cerró al arrancar (código 3). Si vuelve a pasar, crash.log dice por qué: está en %LOCALAPPDATA%\Queueify, o en la carpeta Data al lado del exe.",
             StarterMessage.ClosedWhileStarting(3, spanish: true));
     }
 }

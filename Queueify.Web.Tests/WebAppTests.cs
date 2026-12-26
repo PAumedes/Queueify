@@ -96,7 +96,9 @@ public sealed partial class WebAppTests : IDisposable
 
         var html = await client.GetStringAsync("/help", TestContext.Current.CancellationToken);
 
-        Assert.Contains(Queueify.Services.Loc.English["about.renamed"], System.Net.WebUtility.HtmlDecode(html));
+        var text = System.Net.WebUtility.HtmlDecode(html);
+        var renamed = text.IndexOf(Queueify.Services.Loc.English["webHelp.renamed"], StringComparison.Ordinal);
+        Assert.True(renamed > text.IndexOf(Queueify.Services.Loc.English["help.trouble"], StringComparison.Ordinal), "at the end of the page");
     }
 
     [Fact]

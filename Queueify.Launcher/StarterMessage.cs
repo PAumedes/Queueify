@@ -21,6 +21,6 @@ public static class StarterMessage
 
     /// <summary>The app ended before showing its window: what to tell the user instead of nothing.</summary>
     public static string ClosedWhileStarting(int exitCode, bool spanish) => spanish
-        ? $"Batea se cerró al arrancar (código {exitCode}). Si vuelve a pasar, crash.log en la carpeta de datos de Batea dice por qué."
-        : $"Batea closed while starting (code {exitCode}). If it keeps happening, crash.log in Batea's data folder says why.";
+        ? $"Batea se cerró al arrancar (código {exitCode}). Si vuelve a pasar, crash.log dice por qué: está en %LOCALAPPDATA%\\Queueify, o en la carpeta Data al lado del exe."
+        : $"Batea closed while starting (code {exitCode}). If it keeps happening, crash.log says why: it's in %LOCALAPPDATA%\\Queueify, or in the Data folder next to the exe.";
 }
