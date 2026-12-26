@@ -6,6 +6,31 @@ Each release section is written by `tools\release.ps1` from the
 [Conventional Commits](https://www.conventionalcommits.org/) since the previous tag. Don't edit released
 sections by hand; to change what the next release says, write better commit messages.
 
+## [1.5.3] - 2026-12-26
+
+### Fixes
+
+- **web:** sort albums by when they were really added (d6d4416)
+- **web:** show dates in your own time zone, not the server's (9676801)
+- **web:** let the server's owner reset a forgotten password (73b945b)
+
+### Documentation
+
+- make the password reset steps easier to follow (f945e42)
+- say that only the command makes a reset link (2ba7126)
+- match the password reset to what it does (410ab33)
+- say what /connect shows without a browser time zone (cdc5e27)
+- say which time zone the web app shows (a0bb267)
+- explain how to reset a forgotten web password (53ea17e)
+
+### Other
+
+- **web:** close gaps in password recovery before it ships (bdb3a41)
+- **web:** say token times are UTC when the browser's zone is unknown (2748c22)
+- **web:** test the browser's zone with a date no likely server shows (74f1a73)
+- **web:** correct why the old time zone names are translated (7543622)
+- **web:** accept the time zone names browsers still report (b379e6a)
+
 ## [1.5.2] - 2026-12-25
 
 ### Fixes
