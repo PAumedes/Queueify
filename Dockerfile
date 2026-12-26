@@ -1,4 +1,4 @@
-# Queueify.Web: build from the repository root, `docker build -t queueify-web .`
+# Queueify.Web: build from the repository root, `docker build -t batea-web .`
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 # The bracket globs copy the shared build files when the repository has them.
