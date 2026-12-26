@@ -35,7 +35,7 @@ Check `/healthz` (answers `ok`) for monitoring.
 
 ## Forgotten password
 
-The server sends no email, and there is no page where anyone can ask for a reset. A reset link is made only by the
+The server sends no email, and no page lets anyone ask for a reset. A reset link is made only by the
 command below, so whoever can run commands on the server or read its data folder can reset any account. Keep both
 private. Run the command where the server runs:
 
