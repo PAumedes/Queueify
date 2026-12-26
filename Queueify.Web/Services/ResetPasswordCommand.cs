@@ -17,7 +17,7 @@ public static class ResetPasswordCommand
 {
     public const string Name = "reset-password";
 
-    /// <summary>0 when a link was printed, 1 when there is no such data or account, 2 for a missing address.</summary>
+    /// <summary>0 when a link was printed, 1 when the data or account cannot be used, 2 for a missing address.</summary>
     public static async Task<int> RunAsync(string[] args, TextWriter output, TextWriter error)
     {
         // A console has no browser to take the language from.
@@ -33,6 +33,17 @@ public static class ResetPasswordCommand
         var builder = WebApplication.CreateBuilder(args[2..]);
         builder.Logging.ClearProviders();
         var root = QueueifyStorageExtensions.DataRootOf(builder.Configuration, builder.Environment);
+        // Unreadable files, a damaged database, a key ring of another OS user: an administrator needs the reason, not a stack trace.
+        try { return await PrintLinkAsync(builder, root, email, output, error); }
+        catch (Exception ex)
+        {
+            error.WriteLine(Loc.F("cli.reset.failed", root, ex.GetBaseException().Message));
+            return 1;
+        }
+    }
+
+    private static async Task<int> PrintLinkAsync(WebApplicationBuilder builder, string root, string email, TextWriter output, TextWriter error)
+    {
         var database = new SqliteConnectionStringBuilder(QueueifyStorageExtensions.ConfiguredAccountConnection(builder.Configuration, root))
         {
             Mode = SqliteOpenMode.ReadWrite,
@@ -58,13 +69,19 @@ public static class ResetPasswordCommand
         // Someone who forgot the password has often locked the account by trying.
         if (await users.GetLockoutEnabledAsync(user))
         {
-            await users.SetLockoutEndDateAsync(user, null);
-            await users.ResetAccessFailedCountAsync(user);
+            var unlocked = await users.SetLockoutEndDateAsync(user, null);
+            if (unlocked.Succeeded) unlocked = await users.ResetAccessFailedCountAsync(user);
+            if (!unlocked.Succeeded)
+            {
+                error.WriteLine(Loc.F("cli.reset.failed", root, string.Join(" ", unlocked.Errors.Select(e => e.Description))));
+                return 1;
+            }
         }
 
         // Encoded as ResetPassword.razor decodes it.
         var code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(await users.GeneratePasswordResetTokenAsync(user)));
         var address = PublicUrl.Of(builder.Configuration);
+        output.WriteLine(Loc.F("cli.reset.folder", root));
         output.WriteLine(Loc.F("cli.reset.open", email));
         output.WriteLine($"{address}/Account/ResetPassword?code={code}");
         if (address is null) output.WriteLine(Loc.T("cli.reset.add_address"));

@@ -91,9 +91,11 @@
             return;
         }
 
-        // Email and user name are one and the same here: one write, so they cannot end up different.
+        // Email and user name are one and the same here: one write, so they cannot end up different. A new security
+        // stamp goes with it, which ends other sessions, sync tokens and unused reset links. A refused address is
+        // not saved; the changed copy is dropped with this request.
         user.UserName = user.Email = Input.NewEmail;
-        var result = await UserManager.UpdateAsync(user);
+        var result = await UserManager.UpdateSecurityStampAsync(user);
         if (!result.Succeeded)
         {
             message = $"Error: {string.Join(", ", result.Errors.Select(error => error.Description))}";
