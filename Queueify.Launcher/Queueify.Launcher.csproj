@@ -9,7 +9,7 @@
     <AssemblyName>Queueify.Launcher</AssemblyName>
     <ApplicationIcon>..\Queueify\Assets\Queueify.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.5.3</Version>
+    <Version>1.6.0</Version>
     <Product>Batea</Product>
     <AssemblyTitle>Batea</AssemblyTitle>
     <Company>Batea</Company>

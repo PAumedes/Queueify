@@ -6,6 +6,43 @@ Each release section is written by `tools\release.ps1` from the
 [Conventional Commits](https://www.conventionalcommits.org/) since the previous tag. Don't edit released
 sections by hand; to change what the next release says, write better commit messages.
 
+## [1.6.0] - 2026-12-26
+
+### Features
+
+- **web:** call the web app Batea (f3208cb)
+- Queueify is now called Batea (c59fb9f)
+- **web:** accept Batea settings next to the old Queueify ones (15c5384)
+
+### Fixes
+
+- **web:** show Batea in authenticator apps (287ffae)
+
+### Documentation
+
+- fix the upgrade steps to Batea (16ff511)
+- call the project Batea (afd9d0c)
+
+### Tests
+
+- expect the authenticator link to keep the @ unencoded (c8faf18)
+- fix the nullable errors in the server settings test (5dc88a0)
+- pin the names that saved data and installed copies depend on (d18d5b6)
+
+### Refactoring
+
+- **update:** take releases only under the Batea name (cdfed96)
+
+### Build and CI
+
+- name releases and build artifacts Batea (b63ded9)
+
+### Other
+
+- use the new image name in the Dockerfile comment (1eb08d0)
+- reword the texts about the new name (c239336)
+- **web:** fix the new tests' usings and empty Batea lists (3e53844)
+
 ## [1.5.3] - 2026-12-26
 
 ### Fixes
