@@ -29,6 +29,22 @@ public class QueueViewTests
 
     private static string[] Albums(IEnumerable<BacklogItem> items) => items.Select(i => i.Album).ToArray();
 
+    // Albums synced from a PC come in UTC and those added on the web in the server's local time.
+    // Off UTC their clock values disagree with the instants, in one direction or the other.
+    [Theory]
+    [InlineData(false, "oldest", "first,second,third")]
+    [InlineData(false, "newest", "third,second,first")]
+    [InlineData(false, "source", "first,second,third")]
+    [InlineData(true, "oldest", "third,second,first")]   // last listened first
+    public void Dates_AreOrderedByWhenTheyHappened_NotByTheirClockValues(bool listened, string sort, string expected)
+    {
+        var noon = new DateTime(2026, 6, 1, 12, 0, 0, DateTimeKind.Utc);
+        BacklogItem At(string album, DateTime when) => new() { Album = album, AddedAt = when, ListenedAt = listened ? when : null };
+        BacklogItem[] items = [At("second", noon), At("third", noon.AddHours(1).ToLocalTime()), At("first", noon.AddHours(-1).ToLocalTime())];
+
+        Assert.Equal(expected.Split(','), Albums(QueueView.Apply(items, listened, "", sort)));
+    }
+
     [Fact]
     public void Pending_AndListened_AreSeparatePages()
     {

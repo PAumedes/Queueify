@@ -90,6 +90,26 @@ public class LocalDatesTests
         Assert.Equal(new DateTime(2026, month, shownDay, shownHour, 30, 0), shown);
     }
 
+    [Theory]
+    [InlineData(DateTimeKind.Utc)]
+    [InlineData(DateTimeKind.Unspecified)]
+    public void Utc_TakesATimeThatIsNotLocalAsAlreadyUtc(DateTimeKind kind)
+    {
+        var utc = LocalDates.Utc(DateTime.SpecifyKind(new(2026, 10, 12, 1, 0, 0), kind));
+
+        Assert.Equal(Utc(2026, 10, 12, 1), utc);
+        Assert.Equal(DateTimeKind.Utc, utc.Kind);
+    }
+
+    [Fact]
+    public void Utc_ConvertsATimeInTheServersZone()
+    {
+        var utc = LocalDates.Utc(Utc(2026, 10, 12, 1).ToLocalTime());
+
+        Assert.Equal(Utc(2026, 10, 12, 1), utc);
+        Assert.Equal(DateTimeKind.Utc, utc.Kind);
+    }
+
     [Fact]
     public void Subtitle_GivesTheReadersDate_AcrossTheNewYear()
     {

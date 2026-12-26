@@ -11,7 +11,7 @@ public static class QueueText
     public static string PendingSummary(IReadOnlyCollection<BacklogItem> pending, DateTime now)
     {
         if (pending.Count == 0) return Loc.T("queue.summary.empty");
-        int thisWeek = pending.Count(i => now - i.AddedAt <= TimeSpan.FromDays(7));
+        int thisWeek = pending.Count(i => LocalDates.Utc(now) - LocalDates.Utc(i.AddedAt) <= TimeSpan.FromDays(7));
         var text = Loc.F("queue.summary.waiting", Albums(pending.Count));
         return thisWeek > 0 ? Loc.F(thisWeek == 1 ? "queue.summary.this_week.one" : "queue.summary.this_week", text, thisWeek) : text;
     }

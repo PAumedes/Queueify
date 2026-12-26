@@ -49,7 +49,13 @@ public static class LocalDates
         return system(name) ?? (Renamed.TryGetValue(name, out var now) ? system(now) : null);
     }
 
-    /// <summary>The wall-clock time in <paramref name="zone"/>. A time that does not say its kind is UTC.</summary>
-    public static DateTime In(DateTime instant, TimeZoneInfo zone) => TimeZoneInfo.ConvertTimeFromUtc(
-        instant.Kind == DateTimeKind.Local ? instant.ToUniversalTime() : DateTime.SpecifyKind(instant, DateTimeKind.Utc), zone);
+    /// <summary>
+    /// The instant as UTC, to compare or subtract: DateTime ignores the kind, and a queue holds local times
+    /// beside UTC ones. A time that does not say its kind is UTC.
+    /// </summary>
+    public static DateTime Utc(DateTime instant) =>
+        instant.Kind == DateTimeKind.Local ? instant.ToUniversalTime() : DateTime.SpecifyKind(instant, DateTimeKind.Utc);
+
+    /// <summary>The wall-clock time in <paramref name="zone"/>.</summary>
+    public static DateTime In(DateTime instant, TimeZoneInfo zone) => TimeZoneInfo.ConvertTimeFromUtc(Utc(instant), zone);
 }
